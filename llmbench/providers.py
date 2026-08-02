@@ -33,6 +33,10 @@ class ModelConfig:
     description: str
     type: str  # "local" or "cloud"
     port: Optional[int] = None
+    grammar: Optional[str] = None
+    temperature: Optional[float] = None  # per-model override of defaults.temperature
+    sampling: Optional[Dict] = None  # extra samplers: top_p/top_k/min_p/presence_penalty/repetition_penalty
+    thinking: Optional[bool] = None  # per-row thinking toggle; None = server default
 
 
 @dataclass
@@ -58,7 +62,7 @@ def call_model(
     model: ModelConfig,
     messages: List[Dict[str, str]],
     max_tokens: int = 4096,
-    temperature: float = 0.3,
+    sampling: Optional[Dict] = None,
     timeout: float = 120,
 ) -> ModelResponse:
     """Call a model via its provider's OpenAI-compatible API."""
@@ -77,13 +81,33 @@ def call_model(
     if api_key and api_key != "not-needed":
         headers["Authorization"] = f"Bearer {api_key}"
 
-    # Build payload
+    # Build payload. `sampling` carries temperature plus optional samplers
+    # (top_p/top_k/min_p/presence_penalty/repetition_penalty) from the model's
+    # config profile; only set keys are forwarded so backends ignore unsupported.
+    sampling = sampling or {}
     payload = {
         "model": model.model_id,
         "messages": messages,
         "max_tokens": max_tokens,
-        "temperature": temperature,
+        "temperature": sampling.get("temperature", 0.3),
     }
+    for _k in ("top_p", "top_k", "min_p", "presence_penalty", "repetition_penalty"):
+        if sampling.get(_k) is not None:
+            payload[_k] = sampling[_k]
+
+    # Per-row thinking toggle. mlx_vlm reads top-level `enable_thinking`; mlx_lm /
+    # dflash / llama-server read `chat_template_kwargs.enable_thinking`. Send both so
+    # any backend honors it; unset → send nothing (server default preserved).
+    if model.thinking is not None:
+        payload["enable_thinking"] = model.thinking
+        payload["chat_template_kwargs"] = {"enable_thinking": model.thinking}
+
+    if model.grammar:
+        from pathlib import Path
+        grammar_path = Path(model.grammar)
+        if not grammar_path.is_absolute():
+            grammar_path = Path(__file__).parent.parent / grammar_path
+        payload["grammar"] = grammar_path.read_text()
 
     # Make request
     start = time.time()
@@ -142,11 +166,24 @@ def call_model(
 def check_health(provider: ProviderConfig, model: ModelConfig) -> bool:
     """Check if a model endpoint is healthy (local models only)."""
     if model.type != "local" or not model.port:
-        return True  # cloud models assumed healthy
+        return True
     base_url = provider.base_url.format(port=model.port)
+    root = base_url.replace('/v1', '')
+
+    api_key = resolve_api_key(provider)
+    headers = {}
+    if api_key and api_key != "not-needed":
+        headers["Authorization"] = f"Bearer {api_key}"
+
     try:
         with httpx.Client(timeout=5) as client:
-            resp = client.get(f"{base_url.replace('/v1', '')}/health")
+            resp = client.get(f"{root}/health", headers=headers)
+            return resp.status_code == 200
+    except Exception:
+        pass
+    try:
+        with httpx.Client(timeout=5) as client:
+            resp = client.get(f"{base_url}/models", headers=headers)
             return resp.status_code == 200
     except Exception:
         return False

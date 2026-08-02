@@ -1,32 +1,31 @@
 #!/usr/bin/env python3
 """
-Qwopus3.5-27B-v3 MLX Server
-Port: 8095 | OpenAI-compatible API
+Qwopus MLX Server — peak-performance autoregressive inference
+OpenAI-compatible API using mlx_lm.generate() directly.
 """
 
 import argparse
 import json
 import time
 import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from threading import Thread
 from typing import Any, Dict, List
 
 import mlx.core as mx
 import mlx_lm
 from mlx_lm.sample_utils import make_sampler, make_logits_processors
 
-generation_stream = mx.new_stream(mx.default_device())
-
 
 def generate_completion(
     model, tokenizer, model_name: str, messages: List[Dict[str, str]],
     max_tokens: int = 512, temperature: float = 0.3,
+    enable_thinking: bool = False,
 ) -> Dict[str, Any]:
     if hasattr(tokenizer, "apply_chat_template"):
         prompt_text = tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True
+            messages, tokenize=False, add_generation_prompt=True,
+            enable_thinking=enable_thinking,
         )
     else:
         prompt_text = "\n".join(
@@ -132,35 +131,19 @@ class QwopusHandler(BaseHTTPRequestHandler):
 
         max_tokens = body.get("max_tokens", 512)
         temperature = body.get("temperature", 0.3)
-        request_timeout = body.get("timeout", 600)
+        enable_thinking = body.get(
+            "enable_thinking",
+            body.get("chat_template_kwargs", {}).get("enable_thinking", False),
+        )
 
         try:
-            result_holder = [None]
-            error_holder = [None]
-
-            def _generate():
-                try:
-                    result_holder[0] = generate_completion(
-                        model=self.model, tokenizer=self.tokenizer,
-                        model_name=self.model_name,
-                        messages=messages, max_tokens=max_tokens,
-                        temperature=temperature,
-                    )
-                except Exception as e:
-                    error_holder[0] = e
-
-            gen_thread = Thread(target=_generate, daemon=True)
-            gen_thread.start()
-            gen_thread.join(timeout=request_timeout)
-
-            if gen_thread.is_alive():
-                self.send_error_json(f"Generation timeout after {request_timeout}s", 504)
-                return
-
-            if error_holder[0]:
-                raise error_holder[0]
-
-            result = result_holder[0]
+            result = generate_completion(
+                model=self.model, tokenizer=self.tokenizer,
+                model_name=self.model_name,
+                messages=messages, max_tokens=max_tokens,
+                temperature=temperature,
+                enable_thinking=enable_thinking,
+            )
             timing = result.pop("_timing", None)
             if timing:
                 print(f"  -> {timing['tok_per_sec']} tok/s")
@@ -179,14 +162,18 @@ class QwopusHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Qwopus3.5-27B-v3 MLX Server")
-    parser.add_argument("--port", type=int, default=8095, help="Server port (default: 8095)")
-    parser.add_argument("--model", default="models/qwopus35-27b-v3-mlx-4bit", help="Model path")
-    parser.add_argument("--host", default="0.0.0.0", help="Host (default: 0.0.0.0)")
-    parser.add_argument("--model-name", default=None, help="Model name for API responses (default: derived from path)")
+    parser = argparse.ArgumentParser(description="Qwopus MLX Server")
+    parser.add_argument("--port", type=int, default=8095)
+    parser.add_argument("--model", default="models/qwopus35-27b-v3-mlx-4bit")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--model-name", default=None)
     args = parser.parse_args()
 
     model_name = args.model_name or Path(args.model).name
+
+    if mx.metal.is_available():
+        wired_limit = mx.device_info()["max_recommended_working_set_size"]
+        mx.set_cache_limit(wired_limit // 2)
 
     print(f"Loading model: {args.model}")
     model, tokenizer = mlx_lm.load(args.model)
@@ -196,7 +183,7 @@ def main():
     QwopusHandler.tokenizer = tokenizer
     QwopusHandler.model_name = model_name
 
-    server = ThreadingHTTPServer((args.host, args.port), QwopusHandler)
+    server = HTTPServer((args.host, args.port), QwopusHandler)
     print(f"Qwopus server: http://localhost:{args.port}/v1/chat/completions")
     print(f"Health check:  http://localhost:{args.port}/health")
     print()

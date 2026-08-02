@@ -253,17 +253,24 @@ def score_coding_concurrent(text: str) -> int:
 def score_coding_refactor(text: str) -> int:
     t = text.lower()
     score = 0
-    # SQL injection fix
-    if "parameterized" in t or "?" in text or "%s" in t or "placeholder" in t:
+    # SQL injection fix (parameterized queries / placeholders / int-cast sanitization)
+    if ("parameterized" in t or "?" in text or "%s" in t or "placeholder" in t
+            or re.search(r'int\s*\(\s*\w*user', t)):
         score += 3
     # Discount bug fix (if/elif chain)
     if "elif" in t or "else" in t:
         score += 1
-    # Division by zero fix
-    if "len(orders)" not in t or "if orders" in t or "if len" in t:
+    # Division-by-zero / wrong-divisor fix — robust to renames. The old
+    # "len(orders) not in t" missed valid rewrites that kept the name around
+    # (e.g. `n = len(orders); if n == 0`).
+    if (re.search(r'if\s+(not\s+)?(orders|len|valid|n)\b', t) or "== 0" in t
+            or "or 0" in t or "else 0" in t
+            or re.search(r'len\(\s*(valid|non|filtered)', t)
+            or "len(orders)" not in t):
         score += 2
-    # Has comments explaining fixes
-    if "# " in text or "#\n" in text:
+    # Has comments explaining fixes — credit any # comment with content
+    # (old check required the literal "# " and missed "#fix"/"#Fixed").
+    if re.search(r'#\s*[A-Za-z]', text):
         score += 2
     # Returns corrected code
     if "def get_user_data" in text and "def calculate_discount" in text and "def process_orders" in text:
@@ -320,22 +327,24 @@ def score_coding_min_heap(text: str) -> int:
 
 
 def score_coding_async_debug(text: str) -> int:
+    # The original snippet ran fetches in a sequential for-loop. The bug FIX is
+    # concurrent execution — credit BOTH asyncio.gather AND create_task+await
+    # (equally valid). backoff/sleep is a best-practice ENHANCEMENT, not a
+    # required bug fix → credit as bonus only, never a penalty for omission.
     t = text.lower()
     score = 0
-    if "asyncio.gather" in t or "gather(" in t:
-        score += 2
-    if "*urls" in text or "asyncio.gather" in t:
-        score += 1
-    if "lock" in t and "acquire" in t or "async with" in t:
-        score += 1
-    if "asyncio.sleep" in t or "backoff" in t or "delay" in t:
-        score += 2
-    if "await" in t and "task1" in t:
-        score += 2
+    if "asyncio.gather" in t or "gather(" in t or ("create_task" in t and "await" in t):
+        score += 3                                   # concurrency fix (was +2/+1, gather-only)
+    if "async with" in t or ("lock" in t and "acquire" in t):
+        score += 1                                   # proper async lock usage
+    if "await" in t and ("task1" in t or "task2" in t or "create_task" in t or "gather" in t):
+        score += 2                                   # await tasks (fixes .result() before ready)
     if "# " in text or "fix" in t or "bug" in t:
-        score += 1
+        score += 1                                   # identifies/explains the bugs
     if "async def" in t:
-        score += 1
+        score += 1                                   # coroutine signatures preserved
+    if ("asyncio.sleep" in t or "backoff" in t or "delay" in t) and score < 9:
+        score += 2                                   # optional enhancement (capped bonus)
     return min(score, 10)
 
 
@@ -440,9 +449,11 @@ def score_coding_template_engine(text: str) -> int:
     score = 0
     if "def render" in text:
         score += 1
-    if "for" in t and "endfor" in t or "{% for" in text:
+    # for-loop: credit only when BOTH open and close tags are present. The old
+    # `"for" and "endfor" or "{% for"` over-credited "{% for" alone (precedence).
+    if ("{% for" in text and "{% endfor" in text) or ("for " in t and "endfor" in t):
         score += 2
-    if "if" in t and "endif" in t or "{% if" in text:
+    if ("{% if" in text and "{% endif" in text) or ("if " in t and "endif" in t):
         score += 2
     if "{{" in text or "variable" in t:
         score += 1
@@ -450,7 +461,9 @@ def score_coding_template_engine(text: str) -> int:
         score += 1
     if "split" in t or "replace" in t or "re." in text:
         score += 1
-    if "nested" in t or "." in text:
+    # nested access: credit an actual {{ x.y }} pattern, not any "." (which is
+    # in nearly all code).
+    if "{{" in text and re.search(r'\{\{\s*\w+\.\w+', text):
         score += 1
     if "assert" in t or "test" in t:
         score += 1

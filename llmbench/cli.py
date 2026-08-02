@@ -2,6 +2,7 @@
 
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from rich.prompt import Prompt, IntPrompt
 from .prompts import PROMPTS
 from .providers import ModelConfig, ProviderConfig, check_health, resolve_api_key
 from .tester import run_tests, save_results, TestResult
-from .reporter import generate_scorecard, generate_running_scorecard
+from .reporter import generate_scorecard, generate_running_scorecard, latest_metrics_by_model, _row_attrs
 
 console = Console()
 
@@ -64,9 +65,19 @@ def parse_providers(config: dict) -> dict:
 
 
 def parse_models(config: dict) -> list:
-    """Parse model configs from yaml."""
+    """Parse model configs from yaml. Applies family sampler profiles from
+    `model_sampling` (longest name-prefix match); a per-entry `sampling:` overrides."""
+    fam = config.get("model_sampling") or {}
     models = []
     for m in config.get("models", []):
+        name = m["name"]
+        match = ""
+        for prefix in fam:                       # longest matching prefix wins
+            if name.startswith(prefix) and len(prefix) > len(match):
+                match = prefix
+        sampling = dict(fam[match]) if match else {}
+        if m.get("sampling"):                    # per-entry override
+            sampling.update(m["sampling"])
         models.append(ModelConfig(
             name=m["name"],
             provider=m["provider"],
@@ -74,39 +85,78 @@ def parse_models(config: dict) -> list:
             description=m.get("description", ""),
             type=m.get("type", "cloud"),
             port=m.get("port"),
+            grammar=m.get("grammar"),
+            temperature=m.get("temperature"),
+            sampling=sampling or None,
+            thinking=m.get("thinking"),
         ))
     return models
 
 
+def parse_model_matrix(config: dict) -> dict:
+    """model_matrix: section — {model_name: {sd, tq, kc}} for the structured table."""
+    return config.get("model_matrix") or {}
+
+
 # ───────────────────── Display Helpers ─────────────────────
 
-def show_models(models: list, providers: dict, verbose: bool = False):
-    """Display available models in a table."""
+def _model_status(m, providers: dict) -> str:
+    """Compute the status string for one model (may do a network health probe)."""
+    provider = providers.get(m.provider)
+    if m.type == "local":
+        if provider:
+            healthy = check_health(provider, m)
+            return "[green]ONLINE[/green]" if healthy else "[red]OFFLINE[/red]"
+        return "[red]NO PROVIDER[/red]"
+    key = resolve_api_key(provider) if provider else None
+    if key and key != "not-needed":
+        return "[green]READY[/green]"
+    return f"[yellow]NO KEY ({provider.api_key_env if provider else '?'})[/yellow]"
+
+
+def show_models(models: list, providers: dict, verbose: bool = False, results_dir: str = None, model_matrix: dict = None):
+    """Display available models with structured attrs + last-run metrics + status."""
+    metrics = latest_metrics_by_model(results_dir) if results_dir else {}
+    models_by_name = {m.name: m for m in models}
+
+    # Probe health concurrently so one hung server doesn't stall the whole table.
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        statuses = list(ex.map(lambda m: _model_status(m, providers), models))
+
     table = Table(title="Available Models", show_lines=False)
     table.add_column("#", style="dim", width=3)
     table.add_column("Name", style="cyan")
-    table.add_column("Provider", style="green")
-    table.add_column("Description")
+    table.add_column("SD", width=7)
+    table.add_column("Think", width=5)
+    table.add_column("TQ", width=3, justify="center")
+    table.add_column("KC", width=5)
+    table.add_column("Card", width=5)
+    table.add_column("tok/s", justify="right")
+    table.add_column("Wall", justify="right")
+    table.add_column("Score", justify="right")
+    table.add_column("Date", width=11)
     table.add_column("Status", style="bold")
 
-    for i, m in enumerate(models, 1):
-        provider = providers.get(m.provider)
-        status = ""
-
-        if m.type == "local":
-            if provider:
-                healthy = check_health(provider, m)
-                status = "[green]ONLINE[/green]" if healthy else "[red]OFFLINE[/red]"
+    for i, (m, status) in enumerate(zip(models, statuses), 1):
+        a = _row_attrs(m.name, model_matrix, models_by_name)
+        m_metrics = metrics.get(m.name)
+        if m_metrics:
+            tps = f"{m_metrics['tok_per_sec']:.1f}"
+            wall = m_metrics['wall']
+            wall_str = f"{wall:.0f}s" if wall < 60 else f"{wall/60:.1f}m"
+            score, mx = m_metrics['score'], m_metrics['max_score']
+            ratio = score / mx if mx else 0
+            if ratio >= 0.9:
+                score_str = f"[green]{score}/{mx}[/green]"
+            elif ratio <= 0.5:
+                score_str = f"[red]{score}/{mx}[/red]"
             else:
-                status = "[red]NO PROVIDER[/red]"
+                score_str = f"{score}/{mx}"
+            date_str = m_metrics.get("date") or "-"
         else:
-            key = resolve_api_key(provider) if provider else None
-            if key and key != "not-needed":
-                status = "[green]READY[/green]"
-            else:
-                status = f"[yellow]NO KEY ({provider.api_key_env if provider else '?'})[/yellow]"
+            tps, wall_str, score_str, date_str = "[dim]-[/dim]", "[dim]-[/dim]", "[dim]-[/dim]", "[dim]-[/dim]"
 
-        table.add_row(str(i), m.name, m.provider, m.description, status)
+        table.add_row(str(i), m.name, a['sd'], a['think'], a['tq'], a['kc'], a['card'], tps, wall_str, score_str, date_str, status)
 
     console.print(table)
 
@@ -169,9 +219,10 @@ def show_results_table(results: dict):
     # Speed table
     speed_table = Table(title="Latency & Speed")
     speed_table.add_column("Model", style="bold")
-    speed_table.add_column("Avg tok/s", justify="right")
+    speed_table.add_column("Total Wall", justify="right")
     speed_table.add_column("Avg Latency", justify="right")
     speed_table.add_column("Output Tokens", justify="right")
+    speed_table.add_column("Avg tok/s", justify="right", style="dim")
 
     for mname in model_names:
         model_results = results.get(mname, [])
@@ -179,15 +230,46 @@ def show_results_table(results: dict):
         if valid:
             avg_tps = sum(r.response.tok_per_sec for r in valid) / len(valid)
             avg_lat = sum(r.response.elapsed for r in valid) / len(valid)
+            total_wall = sum(r.response.elapsed for r in model_results)
             total_tok = sum(r.response.output_tokens for r in valid)
-            speed_table.add_row(mname, f"{avg_tps:.1f}", f"{avg_lat:.1f}s", str(total_tok))
+            wall_str = f"{total_wall:.0f}s" if total_wall < 60 else f"{total_wall/60:.1f}m"
+            speed_table.add_row(mname, wall_str, f"{avg_lat:.1f}s", str(total_tok), f"{avg_tps:.1f}")
         else:
-            speed_table.add_row(mname, "[red]ERROR[/red]", "-", "-")
+            speed_table.add_row(mname, "-", "-", "-", "[red]ERROR[/red]")
 
     console.print(speed_table)
 
 
 # ───────────────────── CLI Commands ─────────────────────
+
+def _register_extra_prompts(base_dir: Path) -> None:
+    """Register dataset-sourced prompts (MMLU-Pro/AIME/GPQA; +HumanEval+ if exec)
+    from config.yaml `extra_prompts`. Env LLMBENCH_EXTRA_PROMPTS=1/0 overrides.
+    No-op if disabled (base 21-prompt suite used)."""
+    try:
+        config = load_config(base_dir)
+    except Exception:
+        return
+    ep = (config or {}).get("extra_prompts") or {}
+    env = os.environ.get("LLMBENCH_EXTRA_PROMPTS")
+    if env == "1":
+        enabled = True
+    elif env == "0":
+        enabled = False
+    else:
+        enabled = bool(ep.get("enabled"))
+    if not enabled:
+        return
+    include_exec = bool(ep.get("exec")) or os.environ.get("LLMBENCH_EXEC_PROMPTS") == "1"
+    try:
+        from .prompts_datasets import register_extra
+        added = register_extra(samples=ep.get("samples"), include_exec=include_exec)
+        if added:
+            console.print(f"[dim]  +{added} dataset prompts "
+                          f"({'exec on' if include_exec else 'exec off'})[/dim]")
+    except Exception as e:
+        console.print(f"[yellow]  extra prompts disabled: {e}[/yellow]")
+
 
 @click.group(invoke_without_command=True)
 @click.pass_context
@@ -197,6 +279,10 @@ def cli(ctx):
     base_dir = get_base_dir()
     load_env(base_dir)
     ctx.obj["base_dir"] = base_dir
+
+    # Register dataset prompts for commands that use prompts (config-driven).
+    if ctx.invoked_subcommand in (None, "test", "prompts", "history", "results"):
+        _register_extra_prompts(base_dir)
 
     if ctx.invoked_subcommand is None:
         # Default: show interactive menu
@@ -211,7 +297,7 @@ def models(ctx):
     config = load_config(base_dir)
     providers = parse_providers(config)
     model_list = parse_models(config)
-    show_models(model_list, providers)
+    show_models(model_list, providers, results_dir=str(base_dir / "results"), model_matrix=parse_model_matrix(config))
 
 
 @cli.command()
@@ -259,6 +345,8 @@ def test(ctx, model_spec, prompt_spec, output):
         border_style="cyan",
     ))
 
+    results_dir = output or str(base_dir / "results")
+    run_name = f"quality_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
     results = run_tests(
         models=selected_models,
         providers=providers,
@@ -267,6 +355,8 @@ def test(ctx, model_spec, prompt_spec, output):
         temperature=defaults.get("temperature", 0.3),
         timeout=defaults.get("timeout", 300),
         base_dir=str(base_dir),
+        results_dir=results_dir,
+        run_name=run_name,
     )
 
     if not results:
@@ -276,13 +366,15 @@ def test(ctx, model_spec, prompt_spec, output):
     # Display results
     show_results_table(results)
 
-    # Save
-    results_dir = output or str(base_dir / "results")
-    run_dir = save_results(results, results_dir)
+    # run_tests already saved incrementally (cancel-safe); final save is idempotent.
+    run_dir = save_results(results, results_dir, run_name)
 
     # Generate scorecard
     model_descs = {m.name: m.description for m in selected_models}
-    scorecard = generate_scorecard(results, model_descs)
+    model_provs = {m.name: m.provider for m in selected_models}
+    _mx = parse_model_matrix(config)
+    _mbn = {m.name: m for m in selected_models}
+    scorecard = generate_scorecard(results, model_descs, model_provs, str(base_dir), _mx, _mbn)
     scorecard = scorecard.replace("$DATE", datetime.now().strftime("%Y-%m-%d"))
 
     scorecard_path = run_dir / "scorecard.md"
@@ -327,7 +419,13 @@ def history(ctx):
     """Show running scorecard across all results to date."""
     base_dir = ctx.obj.get("base_dir", get_base_dir())
     results_dir = str(base_dir / "results")
-    scorecard = generate_running_scorecard(results_dir)
+    try:
+        _cfg = load_config(base_dir)
+        _mx = parse_model_matrix(_cfg)
+        _mbn = {m.name: m for m in parse_models(_cfg)}
+    except Exception:
+        _mx, _mbn = None, None
+    scorecard = generate_running_scorecard(results_dir, _mx, _mbn)
     console.print(Panel(scorecard, title="All-Time Scorecard", border_style="magenta"))
 
 
@@ -360,7 +458,7 @@ def interactive(base_dir: Path):
         if cmd in ("quit", "q", "exit"):
             break
         elif cmd == "models":
-            show_models(model_list, providers)
+            show_models(model_list, providers, results_dir=str(base_dir / "results"), model_matrix=parse_model_matrix(config))
         elif cmd == "prompts":
             show_prompts()
         elif cmd == "results":
@@ -376,10 +474,12 @@ def interactive(base_dir: Path):
                 else:
                     console.print(f"[yellow]No scorecard in latest run.[/yellow]")
         elif cmd == "history":
-            scorecard = generate_running_scorecard(str(base_dir / "results"))
+            _mx = parse_model_matrix(config)
+            _mbn = {m.name: m for m in model_list}
+            scorecard = generate_running_scorecard(str(base_dir / "results"), _mx, _mbn)
             console.print(Panel(scorecard, title="All-Time Scorecard", border_style="magenta"))
         elif cmd == "test":
-            show_models(model_list, providers)
+            show_models(model_list, providers, results_dir=str(base_dir / "results"), model_matrix=parse_model_matrix(config))
             console.print()
             model_input = Prompt.ask(
                 "[bold]Select models[/bold] (numbers, comma-separated, or 'all')",
@@ -410,7 +510,8 @@ def interactive(base_dir: Path):
 
             # Filter to available models
             available = []
-            managed_ports = {11435, 8091, 8092, 8093, 11436, 11437, 8094, 8095, 8096, 8097, 8098}
+            from .tester import PORT_TO_SERVE_TARGET
+            managed_ports = set(PORT_TO_SERVE_TARGET.keys())
             for m in selected:
                 provider = providers.get(m.provider)
                 if m.type == "local":
@@ -455,6 +556,8 @@ def interactive(base_dir: Path):
                 border_style="cyan",
             ))
 
+            _results_dir = str(base_dir / "results")
+            _run_name = f"quality_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
             test_results = run_tests(
                 models=available,
                 providers=providers,
@@ -463,14 +566,19 @@ def interactive(base_dir: Path):
                 temperature=defaults.get("temperature", 0.3),
                 timeout=defaults.get("timeout", 300),
                 base_dir=str(base_dir),
+                results_dir=_results_dir,
+                run_name=_run_name,
             )
 
             if test_results:
                 show_results_table(test_results)
 
-                run_dir = save_results(test_results, str(base_dir / "results"))
+                run_dir = save_results(test_results, _results_dir, _run_name)
                 model_descs = {m.name: m.description for m in available}
-                scorecard = generate_scorecard(test_results, model_descs)
+                model_provs = {m.name: m.provider for m in available}
+                _mx = parse_model_matrix(config)
+                _mbn = {m.name: m for m in available}
+                scorecard = generate_scorecard(test_results, model_descs, model_provs, str(base_dir), _mx, _mbn)
                 scorecard = scorecard.replace("$DATE", datetime.now().strftime("%Y-%m-%d"))
                 scorecard_path = run_dir / "scorecard.md"
                 with open(scorecard_path, "w") as f:

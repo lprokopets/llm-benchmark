@@ -12,125 +12,368 @@ providers:
     base_url: "http://100.92.163.109:{port}/v1"
     api_key: "not-needed"
 
+  local_dflash:
+    base_url: "http://100.92.163.109:{port}/v1"
+    api_key: "not-needed"
+
+  local_mtplx:
+    base_url: "http://127.0.0.1:{port}/v1"   # mtplx binds localhost (api-key required for non-localhost)
+    api_key: "not-needed"
+
+  local_vllm:
+    base_url: "http://100.92.163.109:{port}/v1"
+    api_key: "not-needed"
+
   openrouter:
     base_url: "https://openrouter.ai/api/v1"
     api_key_env: "OPENROUTER_API_KEY"
 
-  moonshot:
-    base_url: "https://api.moonshot.cn/v1"
-    api_key_env: "MOONSHOT_API_KEY"
 
 models:
-  # ── Local Models ──────────────────────────────────────
-  - name: qwen36-35b-a3b
-    provider: local
-    port: 11435
-    model_id: "qwen36-35b-a3b"
-    description: "Qwen3.6-35B-A3B MoE (local, MLX 4-bit, primary)"
-    type: local
-
-  - name: qwen35-27b-triattention
-    provider: local
-    port: 8091
-    model_id: "qwen35-27b-triattention"
-    description: "Qwen3.5-27B + TriAttention (local, MLX)"
-    type: local
-
-  - name: bonsai-8b-mlx
+  # ── Qwen3.6-35B-A3B (MoE) ──
+  - name: qwen36-35b-mlx
     provider: local_mlx
-    port: 8090
-    model_id: "prism-ml/Bonsai-8B-mlx-1bit"
-    description: "Bonsai 8B MLX 1-bit"
+    port: 8110
+    model_id: "qwen36-35b-turboquant"
+    description: "Qwen3.6-35B-A3B TurboQuant 4-bit (~70 tok/s sustained)"
     type: local
 
-  - name: ternary-bonsai-8b
+  - name: qwen36-35b-vlm
     provider: local_mlx
-    port: 8092
-    model_id: "ternary-bonsai-8b"
-    description: "Ternary Bonsai 8B MLX 2-bit (1.58-bit)"
+    port: 8109
+    model_id: "qwen36-35b-vlm"
+    description: "Qwen3.6-35B-A3B TurboQuant 4-bit (secondary instance, mirrors qwen36-35b-mlx)"
     type: local
 
-  - name: supergemma4-26b-abliterated-multimodal
-    provider: local
-    port: 8093
-    model_id: "supergemma4-26b-abliterated-multimodal"
-    description: "SuperGemma4 26B Abliterated Multimodal"
-    type: local
-
-  - name: gemma-4-26b-a4b-it
-    provider: local
-    port: 11436
-    model_id: "gemma-4-26b-a4b-it"
-    description: "Gemma 4 26B A4B IT (local, llama.cpp)"
-    type: local
-
-  - name: qwen3-0.6b
-    provider: local
-    port: 11437
-    model_id: "qwen3-0.6b"
-    description: "Qwen3 0.6B baseline (local, llama.cpp)"
-    type: local
-
-  - name: gemma-4-19b-reap
-    provider: local
-    port: 8094
-    model_id: "gemma-4-19b-reap"
-    description: "Gemma 4 19B REAP 30% expert-pruned (local, MLX 4-bit)"
-    type: local
-
-  - name: qwopus35-27b-v3
-    provider: local
-    port: 8095
-    model_id: "qwopus35-27b-v3"
-    description: "Qwopus3.5-27B-v3 reasoning-enhanced (local, MLX 4-bit)"
-    type: local
-
-  # PARO models disabled — pad token / tokenizer incompatibility with mlx_lm
-  # - name: gemma-4-31b-paro
-  #   provider: local
-  #   port: 8096
-  #   model_id: "gemma-4-31b-paro"
-  #   description: "Gemma 4 31B ParoQuant INT4 (local, MLX)"
-  #   type: local
-  #
-  # - name: qwen35-35b-a3b-paro
-  #   provider: local
-  #   port: 8097
-  #   model_id: "qwen35-35b-a3b-paro"
-  #   description: "Qwen3.5-35B-A3B ParoQuant INT4 (local, MLX)"
-  #   type: local
-
-  # Qwen3.6-35B-A3B llama.cpp variant (for benchmark comparison)
-  # - name: qwen36-35b-a3b-llamacpp
-  #   provider: local
-  #   port: 11435
-  #   model_id: "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
-  #   description: "Qwen3.6-35B-A3B MoE (local, llama.cpp Q4_K_XL)"
-  #   type: local
-
-  # Speculative Decoding (DFlash) combinations
-  - name: qwen36-35b-dflash-q2.5-1.5b
-    provider: local
-    port: 11435
+  - name: qwen36-35b-dflash
+    provider: local_dflash
+    port: 8099
     model_id: "qwen36-35b-a3b"
-    description: "Qwen3.6-35B-A3B MoE + Qwen2.5-1.5B draft"
+    description: "Qwen3.6-35B-A3B MoE + DFlash block-diffusion draft (66.4 tok/s)"
     type: local
 
-  - name: qwen36-35b-dflash-q3-0.6b
-    provider: local
-    port: 11435
+  - name: qwen36-35b-dflash-nothink
+    provider: local_dflash
+    port: 8099                      # same DFlash server as qwen36-35b-dflash
     model_id: "qwen36-35b-a3b"
-    description: "Qwen3.6-35B-A3B MoE + Qwen3-0.6B draft"
+    description: "Qwen3.6-35B-A3B + DFlash — THINKING OFF (twin of qwen36-35b-dflash, which defaults thinking-on → huge reasoning volume & slow wall-clock)"
+    thinking: false
     type: local
 
-  - name: qwen36-35b-dflash-q3-0.8b
-    provider: local
-    port: 11435
-    model_id: "qwen36-35b-a3b"
-    description: "Qwen3.6-35B-A3B MoE + Qwen3-0.8B draft"
+  # ── Gemma 4 26B A4B ──
+  - name: gemma4-26b-turboquant
+    provider: local_mlx
+    port: 8113
+    model_id: "gemma4-26b-turboquant"
+    description: "Gemma 4 26B A4B TurboQuant 4-bit (~61 tok/s solo, ~52 tok/s parallel)"
     type: local
 
-  # ── OpenRouter ────────────────────────────────────────
+  - name: gemma4-26b-think
+    provider: local_mlx
+    port: 8113                      # same TurboQuant server as gemma4-26b-turboquant
+    model_id: "gemma4-26b-turboquant"
+    description: "Gemma 4 26B A4B TurboQuant 4-bit — THINKING ON (twin of gemma4-26b-turboquant)"
+    thinking: true
+    type: local
+
+  - name: gemma4-26b-mlx5
+    provider: local_mlx
+    port: 8146
+    model_id: "/Users/lenprokopets/dev/llm-benchmark/models/mlx-community/gemma-4-26b-a4b-it-5bit"
+    description: "Gemma 4 26B A4B (mlx-community 5-bit, plain AR via mlx_vlm). Higher-bit quality test vs the 4-bit quants"
+    type: local
+
+  - name: gemma4-26b-qat
+    provider: local_mlx
+    port: 8117
+    model_id: "gemma4-26b-qat"
+    description: "Gemma 4 26B A4B QAT 4-bit (mlx-community, non-thinking baseline for TurboQuant-vs-QAT comparison)"
+    thinking: false
+    type: local
+
+  - name: gemma4-26b-qat-mtp
+    provider: local_mlx
+    port: 8129
+    model_id: "/Users/lenprokopets/dev/llm-benchmark/models/mlx-community/gemma-4-26B-A4B-it-qat-4bit"
+    description: "Gemma 4 26B A4B QAT 4-bit + official QAT-matched MTP drafter (mlx_vlm 0.6.3). Target is quant-aware so KV not quantized. Served by absolute-path model_id (mlx_vlm strict model-field check). ~68 tok/s; QAT-MTP vs TurboQuant-MTP (8116) comparison"
+    type: local
+
+  - name: gemma4-26b-qat5-mtp
+    provider: local_mlx
+    port: 8156
+    model_id: "mlx-community/gemma-4-26B-A4B-it-qat-5bit"
+    description: "Gemma 4 26B A4B QAT 5-bit + official QAT-assistant MTP drafter (mlx_vlm) — 5bit-vs-4bit QAT comparison vs qat-mtp (8129)"
+    thinking: false
+    type: local
+
+  - name: gemma4-26b-mtp
+    provider: local_mlx
+    port: 8116
+    model_id: "gemma4-26b-mtp"
+    description: "Gemma 4 26B A4B + Google native MTP speculative (~56 tok/s, slower than baseline for MoE)"
+    type: local
+
+  - name: gemma4-26b-mtp-kvq
+    provider: local_mlx
+    port: 8130
+    model_id: "mlx-community/gemma-4-26b-a4b-it-4bit"
+    description: "Gemma 4 26B A4B non-QAT 4-bit + official MTP drafter (bf16) + TurboQuant KV-quant (3.5-bit, ACTIVE since non-QAT). Fills the MTP+KVQ gap (8125 lacks MTP; 8129 can't KV-quant). Memory/context benefit, not raw tok/s"
+    type: local
+
+  - name: gemma4-26b-kvquant
+    provider: local_mlx
+    port: 8125
+    model_id: "mlx-community/gemma-4-26b-a4b-it-4bit"
+    description: "Gemma 4 26B A4B 4-bit + TurboQuant KV-cache quant (--kv-bits 3.5, non-QAT so KV-quant applies)"
+    type: local
+
+  - name: gemma4-26b-dflash
+    provider: local_dflash
+    port: 8145
+    model_id: "gemma4-26b-dflash"
+    description: "Gemma 4 26B A4B 4-bit + z-lab gemma-4-26B-A4B-it-DFlash draft (dflash_mlx) — DFlash on the 26B MoE"
+    type: local
+
+  - name: gemma4-26b-dflash-nothink
+    provider: local_dflash
+    port: 8145
+    model_id: "gemma4-26b-dflash"
+    description: "Gemma 4 26B A4B + DFlash — THINKING OFF (twin; dflash_mlx defaults thinking-on)"
+    thinking: false
+    type: local
+
+  # ── Gemma 4 31B ──
+  - name: gemma4-31b-mlx
+    provider: local_mlx
+    port: 8140
+    model_id: "mlx-community/gemma-4-31b-it-4bit"
+    description: "Gemma 4 31B dense (mlx-community 4-bit, plain AR via mlx_vlm). 31B baseline vs eagle3-qat (8124)"
+    type: local
+
+  - name: gemma4-31b-eagle3
+    provider: local_mlx
+    port: 8124
+    model_id: "mlx-community/gemma-4-31B-it-qat-4bit"
+    description: "Gemma 4 31B dense QAT 4-bit + EAGLE3 speculator (RedHatAI) via mlx_vlm 0.6.3 (~1.5x decode vs plain AR)"
+    type: local
+
+  - name: gemma4-31b-qat-mtp
+    provider: local_mlx
+    port: 8157
+    model_id: "mlx-community/gemma-4-31B-it-qat-4bit"
+    description: "Gemma 4 31B QAT 4-bit + official QAT-assistant MTP drafter (mlx_vlm) — non-thinking. QAT-MTP vs EAGLE3 (8124) comparison"
+    thinking: false
+    type: local
+
+  - name: gemma4-31b-dflash
+    provider: local_dflash
+    port: 8143
+    model_id: "gemma4-31b-dflash"
+    description: "Gemma 4 31B dense 4-bit + z-lab DFlash block-diffusion draft (dflash_mlx). DFlash known counterproductive on dense — verify"
+    type: local
+
+  - name: gemma4-31b-dflash-nothink
+    provider: local_dflash
+    port: 8143
+    model_id: "gemma4-31b-dflash"
+    description: "Gemma 4 31B + DFlash — THINKING OFF (twin; dflash_mlx defaults thinking-on)"
+    thinking: false
+    type: local
+
+  # ── Gemma 4 12B ──
+  - name: gemma4-12b-qat
+    provider: local_mlx
+    port: 8142
+    model_id: "mlx-community/gemma-4-12B-it-qat-4bit"
+    description: "Gemma 4 12B QAT 4-bit (plain AR via mlx_vlm) — QAT baseline vs 12b-mtp (8126)"
+    thinking: false
+    type: local
+
+  - name: gemma4-12b-qat-mtp
+    provider: local_mlx
+    port: 8153
+    model_id: "mlx-community/gemma-4-12B-it-qat-4bit"
+    description: "Gemma 4 12B QAT 4-bit + official QAT-assistant MTP drafter (mlx_vlm) — QAT-MTP vs 12b-mtp (8126)"
+    thinking: false
+    type: local
+
+  - name: gemma4-12b-mtp
+    provider: local_mlx
+    port: 8126
+    model_id: "mlx-community/gemma-4-12B-it-4bit"
+    description: "Gemma 4 12B Unified + native assistant (MTP speculative) + TurboQuant KV-quant (mlx_vlm 0.6.3)"
+    type: local
+
+  # ── Gemma 4 Edge E2B (QAT) ──
+  - name: gemma4-e2b-qat
+    provider: local_mlx
+    port: 8149
+    model_id: "mlx-community/gemma-4-E2B-it-qat-4bit"
+    description: "Gemma 4 E2B QAT 4-bit (Edge, non-thinking) via mlx_vlm"
+    thinking: false
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  - name: gemma4-e2b-qat-think
+    provider: local_mlx
+    port: 8149                      # same server as gemma4-e2b-qat
+    model_id: "mlx-community/gemma-4-E2B-it-qat-4bit"
+    description: "Gemma 4 E2B QAT 4-bit (Edge) — THINKING ON (twin of gemma4-e2b-qat)"
+    thinking: true
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  - name: gemma4-e2b-qat-mtp
+    provider: local_mlx
+    port: 8151
+    model_id: "mlx-community/gemma-4-E2B-it-qat-4bit"
+    description: "Gemma 4 E2B QAT 4-bit + official MTP drafter (google/gemma-4-E2B-it-assistant, mlx_vlm) — non-thinking"
+    thinking: false
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  - name: gemma4-e2b-qat-mtp-think
+    provider: local_mlx
+    port: 8151                      # same server as gemma4-e2b-qat-mtp
+    model_id: "mlx-community/gemma-4-E2B-it-qat-4bit"
+    description: "Gemma 4 E2B QAT + MTP drafter — THINKING ON (twin of gemma4-e2b-qat-mtp)"
+    thinking: true
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  # ── Gemma 4 Edge E4B (QAT) ──
+  - name: gemma4-e4b-qat
+    provider: local_mlx
+    port: 8150
+    model_id: "mlx-community/gemma-4-E4B-it-qat-4bit"
+    description: "Gemma 4 E4B QAT 4-bit (Edge, non-thinking) via mlx_vlm"
+    thinking: false
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  - name: gemma4-e4b-qat-think
+    provider: local_mlx
+    port: 8150                      # same server as gemma4-e4b-qat
+    model_id: "mlx-community/gemma-4-E4B-it-qat-4bit"
+    description: "Gemma 4 E4B QAT 4-bit (Edge) — THINKING ON (twin of gemma4-e4b-qat)"
+    thinking: true
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  - name: gemma4-e4b-qat-mtp
+    provider: local_mlx
+    port: 8152
+    model_id: "mlx-community/gemma-4-E4B-it-qat-4bit"
+    description: "Gemma 4 E4B QAT 4-bit + official MTP drafter (google/gemma-4-E4B-it-assistant, mlx_vlm) — non-thinking"
+    thinking: false
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  - name: gemma4-e4b-qat-mtp-think
+    provider: local_mlx
+    port: 8152                      # same server as gemma4-e4b-qat-mtp
+    model_id: "mlx-community/gemma-4-E4B-it-qat-4bit"
+    description: "Gemma 4 E4B QAT + MTP drafter — THINKING ON (twin of gemma4-e4b-qat-mtp)"
+    thinking: true
+    sampling: {temperature: 1.0, top_p: 0.95, top_k: 64}
+    type: local
+
+  # ── DiffusionGemma 26B ──
+  - name: diffusion-gemma-26b
+    provider: local_mlx
+    port: 8128
+    model_id: "mlx-community/diffusiongemma-26B-A4B-it-6bit"
+    description: "DiffusionGemma-26B-A4B 6-bit (masked block-diffusion: denoises 256-token blocks chained on KV cache to reach max_tokens — not autoregressive) via mlx_vlm 0.6.3"
+    type: local
+
+  # ── Ornith 35B (Qwen3.5-MoE) ──
+  - name: ornith-35b-mlx
+    provider: local_mlx
+    port: 8133
+    model_id: "/Users/lenprokopets/dev/llm-benchmark/models/mlx-community/Ornith-1.0-35B-4bit"
+    description: "Ornith-1.0-35B (Qwen3.5-MoE, 35B/3B-active, VLM) mlx-community 4-bit, plain AR via mlx_vlm 0.6.3. ~70 tok/s — fastest config (MoE too fast for specdec/KVQ to help)"
+    type: local
+
+  - name: ornith-35b-kvquant
+    provider: local_mlx
+    port: 8134
+    model_id: "/Users/lenprokopets/dev/llm-benchmark/models/mlx-community/Ornith-1.0-35B-4bit"
+    description: "Ornith-1.0-35B + TurboQuant KV-quant (3.5-bit, ACTIVE). ~59 tok/s (dequant overhead) — long-context memory headroom, not speed"
+    type: local
+
+  - name: ornith-35b-mtplx
+    provider: local_mtplx
+    port: 8135
+    model_id: "ornith-35b-mtplx"
+    description: "Ornith-1.0-35B-MTPLX (Qwen3.5-MoE 35B + grafted 4-bit MTP, depth 3) via mtplx native speculative (~1.5x vs AR)"
+    type: local
+
+  # ── Qwen3.6-27B ──
+  - name: qwen36-27b-mlx
+    provider: local_mlx
+    port: 8103
+    model_id: "mlx-community/Qwen3.6-27B-4bit"
+    description: "Qwen3.6-27B dense VLM (MLX 4-bit)"
+    type: local
+
+  - name: qwen36-27b-mtp
+    provider: local_mlx
+    port: 8139
+    model_id: "mlx-community/Qwen3.6-27B-4bit"
+    description: "Qwen3.6-27B-4bit + native MTP drafter (mlx_vlm 0.6.3, qwen3_5_mtp, block_size 2). ~24 tok/s — fastest native-MLX combo (edges MTPLX 23.2)"
+    type: local
+
+  - name: qwen36-27b-dflash
+    provider: local_dflash
+    port: 8144
+    model_id: "qwen36-27b-dflash"
+    description: "Qwen3.6-27B dense 4-bit + z-lab Qwen3.6-27B-DFlash (dflash_mlx). DFlash default thinking-on"
+    type: local
+
+  - name: qwen36-27b-dflash-nothink
+    provider: local_dflash
+    port: 8144                      # same DFlash server; thinking toggled per-request
+    model_id: "qwen36-27b-dflash"
+    description: "Qwen3.6-27B dense 4-bit + DFlash — THINKING OFF (port of the 94% qwen35-27b-dflash-nothink recipe)"
+    thinking: false
+    sampling: {temperature: 0.7, top_p: 0.95, top_k: 20, repetition_penalty: 1.1}  # matches the qwen35-27b 94% profile
+    type: local
+
+  - name: qwen36-27b-mtplx
+    provider: local_mtplx
+    port: 8154
+    model_id: "qwen36-27b-mtplx"
+    description: "Qwen3.6-27B + Youssofal MTPLX Optimized-Speed native-MTP (mtplx 1.0.4; 3rd-party → --unsafe-force-unverified). Sibling of qwen36-27b-dflash — same 27B target, mtplx vs dflash spec-decode"
+    thinking: false
+    sampling: {temperature: 0.7, top_p: 0.95, top_k: 20, repetition_penalty: 1.1}  # matches qwen36-27b-dflash-nothink for a clean dflash-vs-mtplx comparison
+    type: local
+
+  # ── ThinkingCap-Qwen3.6-27B (token-efficient thinking finetune; spec-decode twins) ──
+  - name: qwen36-27b-tcap-mtp
+    provider: local_mlx
+    port: 8158
+    model_id: "t-prazak/ThinkingCap-Qwen3.6-27B-MLX-4bit"   # mlx_vlm requires request model == loaded repo-id
+    description: "ThinkingCap-Qwen3.6-27B (t-prazak 4-bit, finetuned for ~50% shorter thinking) + native MTP drafter (mlx_vlm). Thinking ON — efficient-reasoning variant of the qwen36-27b family"
+    thinking: true
+    type: local
+
+  - name: qwen36-27b-tcap-dflash
+    provider: local_dflash
+    port: 8159
+    model_id: "qwen36-27b-tcap-dflash"
+    description: "ThinkingCap-Qwen3.6-27B + DFlash (z-lab Qwen3.6-27B-DFlash drafter). Thinking ON — mtp-vs-dflash comparison on the thinking-efficient finetune"
+    thinking: true
+    type: local
+
+  # ── Qwopus 35B Coder ──
+  - name: qwopus-35b-coder-mlx
+    provider: local_mlx
+    port: 8148
+    model_id: "qwopus-35b-coder-mlx"
+    description: "Qwopus3.6-35B-A3B-Coder MLX 4-bit (Jackrong coder finetune) via serve-qwopus.py / mlx_lm"
+    type: local
+
+  # ── Cloud (OpenRouter) ──
   - name: deepseek-v3.2
     provider: openrouter
     model_id: "deepseek/deepseek-v3.2"
@@ -161,6 +404,12 @@ models:
     description: "GLM-5.1 (Z.AI)"
     type: cloud
 
+  - name: glm-5.2
+    provider: openrouter
+    model_id: "z-ai/glm-5.2"
+    description: "GLM-5.2 (Z.AI, 1M context window)"
+    type: cloud
+
   - name: glm-4.7-flash
     provider: openrouter
     model_id: "z-ai/glm-4.7-flash"
@@ -173,21 +422,194 @@ models:
     description: "Kimi K2.5 (via OpenRouter)"
     type: cloud
 
-  # ── Moonshot Direct ───────────────────────────────────
-  - name: kimi-k2.5
-    provider: moonshot
-    model_id: "kimi-k2.5"
-    description: "Kimi K2.5 (direct)"
+  - name: laguna-xs-2.1
+    provider: openrouter
+    model_id: "poolside/laguna-xs-2.1:free"
+    description: "Laguna XS 2.1 (Poolside, free tier)"
     type: cloud
 
-  - name: kimi-k2-thinking
-    provider: moonshot
-    model_id: "kimi-k2-thinking"
-    description: "Kimi K2 Thinking (direct)"
+  - name: laguna-xs-2.1-mlx
+    provider: local_mlx
+    port: 8160
+    model_id: "models/mlx-community/Laguna-XS-2.1-4bit"
+    description: "Laguna XS 2.1 4-bit MLX (mlx-community, local)"
+    type: local
+
+  - name: laguna-xs-2.1-dflash
+    provider: local_mlx
+    port: 8161
+    model_id: "models/mlx-community/Laguna-XS-2.1-4bit"
+    description: "Laguna XS 2.1 4-bit + DFlash speculative decoding (15 tokens/step, poolside/Laguna-XS-2.1-DFlash drafter)"
+    type: local
+
+  - name: north-mini-code
+    provider: openrouter
+    model_id: "cohere/north-mini-code:free"
+    description: "Cohere North Mini Code (free tier)"
+    type: cloud
+
+  # ── Nanbeige4.2-3B (Looped Transformer, 3B non-embedding) ──
+  - name: nanbeige42-3b
+    provider: local_mlx
+    port: 8162
+    model_id: "nanbeige42-3b"
+    description: "Nanbeige4.2-3B MLX 4-bit (Looped Transformer: 22 layers x2 loops, 3B non-emb params, ~75 tok/s)"
+    thinking: true
+    type: local
+
+  - name: kimi-k2.7-code
+    provider: openrouter
+    model_id: "moonshotai/kimi-k2.7-code"
+    description: "Kimi K2.7 Code (Moonshot)"
+    type: cloud
+
+  - name: nemotron-3-nano-omni
+    provider: openrouter
+    model_id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    description: "Nemotron-3 Nano Omni 30B-A3B reasoning (NVIDIA, free tier)"
+    type: cloud
+
+  - name: step-3.7-flash
+    provider: openrouter
+    model_id: "stepfun/step-3.7-flash"
+    description: "Step 3.7 Flash (StepFun)"
+    type: cloud
+
+  - name: minimax-m3
+    provider: openrouter
+    model_id: "minimax/minimax-m3"
+    description: "MiniMax M3"
+    type: cloud
+
+  - name: deepseek-v4-flash
+    provider: openrouter
+    model_id: "deepseek/deepseek-v4-flash"
+    description: "DeepSeek V4 Flash"
+    type: cloud
+
+  - name: deepseek-v4-flash-0731
+    provider: openrouter
+    model_id: "deepseek/deepseek-v4-flash-0731"
+    description: "DeepSeek V4 Flash (0731 dated snapshot)"
+    type: cloud
+
+  - name: deepseek-v4-flash-0731-nothink
+    provider: openrouter
+    model_id: "deepseek/deepseek-v4-flash-0731"
+    description: "DeepSeek V4 Flash (0731, thinking OFF — suppresses the 416k reasoning tokens that caused 17 empty responses)"
+    thinking: false
+    type: cloud
+
+  - name: gemini-3.1-flash-lite
+    provider: openrouter
+    model_id: "google/gemini-3.1-flash-lite-preview"
+    description: "Gemini 3.1 Flash Lite (preview)"
+    type: cloud
+
+  - name: gemini-3.5-flash
+    provider: openrouter
+    model_id: "google/gemini-3.5-flash"
+    description: "Gemini 3.5 Flash (1M context)"
     type: cloud
 
 # Test settings
 defaults:
   max_tokens: 16384
   temperature: 0.3
-  timeout: 600  # seconds per request (thinking models need more)
+  timeout: 900
+
+# Per-model optional field: `thinking: true|false` (omit = server default).
+# Controls thinking/reasoning mode so an on/off pair can be listed as two rows
+# (e.g. gemma4-26b-turboquant off + gemma4-26b-think on, sharing one port/server).
+# Sent as BOTH enable_thinking (mlx_vlm, default off) and
+# chat_template_kwargs.enable_thinking (mlx_lm/dflash/llama; dflash default on).
+
+# Expanded test set — harder, dataset-sourced prompts with deterministic scoring
+# (no LLM judge). Adds to the base 21 prompts when enabled. See prompts_datasets.py.
+# Env override: LLMBENCH_EXTRA_PROMPTS=1/0 ; LLMBENCH_EXEC_PROMPTS=1
+extra_prompts:
+  enabled: true            # include MMLU-Pro / AIME / GPQA Diamond (MCQ + math)
+  exec: false              # also include HumanEval+ (RUNS model-generated code)
+  samples:                 # items per dataset (seeded → reproducible across runs)
+    mmlu_pro: 20
+    aime: 20
+    gpqa: 20
+    humaneval: 20
+
+# Per-family sampler profiles (applied by longest name-prefix match on the model
+# name; a per-model `sampling:` block overrides). Values are each model card's
+# recommended default. NOTE: temp ~1.0 is the cards' eval condition — it raises
+# run-to-run variance on the small exact-match datasets (MMLU-Pro/AIME/GPQA), so
+# expect noisier SMALL quality gaps; large gaps survive. presence_penalty helps
+# Qwen suppress repetition. Delete this section (or set one temp for all) for a
+# strictly controlled comparison.
+model_sampling:
+  qwen36:      {temperature: 1.0, top_p: 0.95, top_k: 20}                          # Qwen3.6 (27B & 35B) thinking profile; presence_penalty=0 per card
+  qwen35-27b:  {temperature: 0.7, top_p: 0.95, top_k: 20, repetition_penalty: 1.1} # Qwen3.5-27B; repetition_penalty kills "Answer: X" lock-in loops (was running default temp 0.3, no penalty)
+  gemma4-26b:  {temperature: 1.0, top_p: 0.95, top_k: 64}                          # Gemma4-26B card (all uses)
+  gemma4-31b:  {temperature: 1.0, top_p: 0.95, top_k: 64}                          # Gemma4-31B (same card as 26B)
+  gemma4-12b:  {temperature: 1.0, top_p: 0.95, top_k: 64}                          # Gemma4-12B card (same as 26B/31B; was default temp 0.3)
+  ornith-35b:  {temperature: 0.6, top_p: 0.95, top_k: 20}                          # Ornith default (card bench used 1.0)
+  nex-n2-mini: {temperature: 0.7, top_p: 0.95, top_k: 40}                          # Nex card (bench == default)
+  qwopus:      {temperature: 0.6, top_p: 0.95, top_k: 20}                          # Qwopus = Qwen3.6-35B coder finetune (coding profile)
+
+# ── Model matrix (structural attrs for the structured results table) ──────────
+# sd = speculative-decode method (none/mtp/dflash/eagle3/ngram/mtplx)
+# tq = TurboQuant-quantized weights (true/false)
+# kc = KV-cache compression (none/"3.5b"/"8b")
+# (Think + Card columns are DERIVED: think from the `thinking:` field, card from
+#  whether a sampling profile matched / per-entry sampling is set.)
+# Models not listed default to {none, false, none}. Cloud models omitted (N/A).
+model_matrix:
+  # Qwen3.6-35B-A3B
+  qwen36-35b-dflash:         {sd: dflash, tq: true,  kc: none}
+  qwen36-35b-dflash-nothink: {sd: dflash, tq: true,  kc: none}
+  qwen36-35b-mlx:            {sd: none,   tq: true,  kc: none}
+  qwen36-35b-vlm:            {sd: none,   tq: true,  kc: none}
+  # Gemma 4 26B A4B
+  gemma4-26b-turboquant:     {sd: none,   tq: true,  kc: none}
+  gemma4-26b-think:          {sd: none,   tq: true,  kc: none}
+  gemma4-26b-mtp:            {sd: mtp,    tq: true,  kc: none}
+  gemma4-26b-qat:            {sd: none,   tq: false, kc: none}
+  gemma4-26b-qat-mtp:        {sd: mtp,    tq: false, kc: "3.5b"}
+  gemma4-26b-qat5-mtp:       {sd: mtp,    tq: false, kc: none}
+  gemma4-26b-mtp-kvq:        {sd: mtp,    tq: false, kc: "3.5b"}
+  gemma4-26b-kvquant:        {sd: none,   tq: false, kc: "3.5b"}
+  gemma4-26b-dflash:         {sd: dflash, tq: false, kc: none}
+  gemma4-26b-dflash-nothink: {sd: dflash, tq: false, kc: none}
+  gemma4-26b-mlx5:           {sd: none,   tq: false, kc: none}
+  # Gemma 4 31B
+  gemma4-31b-eagle3:         {sd: eagle3, tq: false, kc: "3.5b"}
+  gemma4-31b-qat-mtp:        {sd: mtp,    tq: false, kc: none}
+  gemma4-31b-mlx:            {sd: none,   tq: false, kc: none}
+  gemma4-31b-dflash:         {sd: dflash, tq: false, kc: none}
+  gemma4-31b-dflash-nothink: {sd: dflash, tq: false, kc: none}
+  # Gemma 4 12B
+  gemma4-12b-mtp:            {sd: mtp,    tq: false, kc: "3.5b"}
+  gemma4-12b-qat:            {sd: none,   tq: false, kc: none}
+  gemma4-12b-qat-mtp:        {sd: mtp,    tq: false, kc: "3.5b"}
+  # Gemma 4 Edge (E2B/E4B QAT)
+  gemma4-e2b-qat:            {sd: none,   tq: false, kc: none}
+  gemma4-e2b-qat-think:      {sd: none,   tq: false, kc: none}
+  gemma4-e4b-qat:            {sd: none,   tq: false, kc: none}
+  gemma4-e4b-qat-think:      {sd: none,   tq: false, kc: none}
+  gemma4-e2b-qat-mtp:        {sd: mtp,    tq: false, kc: none}
+  gemma4-e2b-qat-mtp-think:  {sd: mtp,    tq: false, kc: none}
+  gemma4-e4b-qat-mtp:        {sd: mtp,    tq: false, kc: none}
+  gemma4-e4b-qat-mtp-think:  {sd: mtp,    tq: false, kc: none}
+  diffusion-gemma-26b:       {sd: none,   tq: false, kc: none}
+  # Qwen3.6 / Qwen3.5 27B
+  qwen36-27b-mlx:            {sd: none,   tq: false, kc: none}
+  qwen36-27b-mtp:            {sd: mtp,    tq: false, kc: none}
+  qwen36-27b-dflash:         {sd: dflash, tq: false, kc: none}
+  qwen36-27b-dflash-nothink: {sd: dflash, tq: false, kc: none}
+  qwen36-27b-mtplx:          {sd: mtplx,  tq: false, kc: none}
+  qwen36-27b-tcap-mtp:       {sd: mtp,    tq: false, kc: none}
+  qwen36-27b-tcap-dflash:    {sd: dflash, tq: false, kc: none}
+  # Ornith 35B
+  ornith-35b-mlx:            {sd: none,   tq: false, kc: none}
+  ornith-35b-kvquant:        {sd: none,   tq: false, kc: "3.5b"}
+  ornith-35b-mtplx:          {sd: mtplx,  tq: false, kc: none}
+  # Nex / Ternary (n-gram spec + 8-bit KV)
+  # Small / GGUF / MLX coder
+  qwopus-35b-coder-mlx:      {sd: none,   tq: false, kc: none}

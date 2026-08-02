@@ -12,20 +12,15 @@ Usage:
 
 import argparse
 import json
-import os
-import sys
 import time
 import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from threading import Thread
 from typing import Any, Dict, List
 
 import mlx.core as mx
 import mlx_lm
 from mlx_lm.sample_utils import make_sampler, make_logits_processors
-
-generation_stream = mx.new_stream(mx.default_device())
 
 
 def generate_completion(
@@ -157,41 +152,16 @@ class MLXHandler(BaseHTTPRequestHandler):
 
         max_tokens = body.get("max_tokens", 512)
         temperature = body.get("temperature", 0.3)
-        request_timeout = body.get("timeout", 600)
 
         try:
-            import threading
-            result_holder = [None]
-            error_holder = [None]
+            result = generate_completion(
+                model=self.model,
+                tokenizer=self.tokenizer,
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
 
-            def _generate():
-                try:
-                    result_holder[0] = generate_completion(
-                        model=self.model,
-                        tokenizer=self.tokenizer,
-                        messages=messages,
-                        max_tokens=max_tokens,
-                        temperature=temperature,
-                    )
-                except Exception as e:
-                    error_holder[0] = e
-
-            gen_thread = threading.Thread(target=_generate, daemon=True)
-            gen_thread.start()
-            gen_thread.join(timeout=request_timeout)
-
-            if gen_thread.is_alive():
-                print(f"WARNING: Generation timed out after {request_timeout}s")
-                try:
-                    self.send_error_json(f"Generation timeout after {request_timeout}s", 504)
-                except (BrokenPipeError, ConnectionResetError):
-                    pass
-                return
-
-            if error_holder[0]:
-                raise error_holder[0]
-
-            result = result_holder[0]
             timing = result.pop("_timing", None)
             if timing:
                 print(f"  -> {timing['tok_per_sec']} tok/s")
@@ -224,7 +194,7 @@ def main():
     MLXHandler.model = model
     MLXHandler.tokenizer = tokenizer
 
-    server = ThreadingHTTPServer((args.host, args.port), MLXHandler)
+    server = HTTPServer((args.host, args.port), MLXHandler)
     print(f"Ternary Bonsai server: http://localhost:{args.port}/v1/chat/completions")
     print(f"Health check:         http://localhost:{args.port}/health")
     print()
