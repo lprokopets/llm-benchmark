@@ -163,10 +163,12 @@ Core prompts (reasoning, strawberry, widgets, coding, haiku, bat_ball, truth_lia
 | Qwen3.6-35B-A3B | RTX 3060 12GB | 80/80 | 37 s | 84.1 |
 | Ternary-Bonsai-2.5-27B | RTX 3060 12GB | 79/80 | 38 s | 75.0 |
 | Qwen3.8-27B (Lapilli) | V100 32GB | 80/80 | 42 s | 74.1 |
-| Qwen3.8-27B (ninfer) | V100 32GB | 80/80 | 50 s | 69.0 |
+| Qwen3.8-27B (ninfer) | V100 32GB | 80/80 | 38 s | 82.1 † |
 | Inkling 2 Mini (ninfer) | V100 32GB | 79/80 | 4.3 min | 14.9 |
 
 **Variance warning:** the same V100 model measured 69–96 tok/s across runs on the same day; single-run tok/s is ±15%. Use medians of ≥3 runs before ranking close models. Inkling always reasons, so its rate is a reasoning floor, not a clean decode rate.
+
+† Re-measured at 1380 MHz SM clock. The card can sit at ~1042 MHz of 1380 with no throttle flag set, costing 25–35%; record `nvidia-smi --query-gpu=clocks.sm` with every run.
 
 ## Known Issues
 
