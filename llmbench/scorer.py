@@ -50,11 +50,13 @@ def score_widgets(text: str) -> int:
     answer_patterns = [
         r'(?:answer|result|take|would take|it would take)\s*\*{0,2}:?\s*\*{0,2}5\s*(?:minute|min\b)',
         r'5\s*minutes?\s*(?:to make|to produce|to complete|\.$|\*\*$)',
+        r'(?:it\s+)?takes?\s*\*{0,2}:?\s*\*{0,2}5\s*\*{0,2}\s*(?:minute|min\b)',
+        r'=\s*5\s*minutes?\b',
     ]
     for pat in answer_patterns:
         if re.search(pat, t):
             return 10
-    if "same time" in t and ("5 minute" in t or "original" in t):
+    if ("same time" in t or "time unchanged" in t or "time stays" in t) and ("5 minute" in t or "original" in t):
         return 10
     if re.search(r'(?:final answer|answer|would take|it would take)\s*\*{0,2}:?\s*\*{0,2}1\s*(?:minute|min\b)', t):
         return 0
