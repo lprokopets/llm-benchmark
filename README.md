@@ -185,6 +185,7 @@ All 81 prompts (21 core + 60 dataset), `thinking: false` except Inkling (always 
 | Qwen3.6-35B-A3B (ninfer) | V100 32GB | off | 706/810 | 25.3 min | 134.6 |
 | Qwen3.8-27B (ninfer) | V100 32GB | off | 705/810 | 38.7 min | 87.8 |
 | Ternary-Bonsai-2.5-27B | RTX 3060 12GB | off (disabled) | 687/810 | 51.7 min | 83.9 |
+| Qwen3.8-Flash-Next Q2_0 (Strata) | V100 32GB | off | 667/810 | 40.5 min | 80.1 |
 | Inkling 2 Mini (ninfer) | V100 32GB | always on | 662/810 | 127.2 min | 8.9 |
 
 tok/s here is the run average including prefill and short prompts, so it isn't comparable with decode-only figures. Inkling-ninfer's 127 min on only 37 K output tokens is reasoning volume, not decode speed.
