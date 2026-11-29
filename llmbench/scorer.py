@@ -48,6 +48,7 @@ def score_strawberry(text: str) -> int:
 def score_widgets(text: str) -> int:
     t = text.lower()
     answer_patterns = [
+        r'^\s*\*{0,2}5\s*(?:minutes?|min)\b',
         r'(?:answer|result|take|would take|it would take)\s*\*{0,2}:?\s*\*{0,2}5\s*(?:minute|min\b)',
         r'5\s*minutes?\s*(?:to make|to produce|to complete|\.$|\*\*$)',
         r'(?:it\s+)?takes?\s*\*{0,2}:?\s*\*{0,2}5\s*\*{0,2}\s*(?:minute|min\b)',

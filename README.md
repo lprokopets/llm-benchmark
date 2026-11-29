@@ -151,24 +151,22 @@ Primary metrics: **quality** and **wall clock** (full 21-prompt bench). tok/s is
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
-### Core 8-prompt set — 2026-11-28 (warmed)
+### Core 8-prompt set — 2026-11-28 (warm-up + SM clock pinned at 1380 MHz)
 
-Core prompts (reasoning, strawberry, widgets, coding, haiku, bat_ball, truth_liar, sql_injection), `thinking: false`, quality /80. Each model received a 3 × 256-token warm-up first. Hardware only — endpoints omitted.
+Core prompts (reasoning, strawberry, widgets, coding, haiku, bat_ball, truth_liar, sql_injection), `thinking: false`, quality /80. Each model received a 3 × 256-token warm-up, with the V100 SM clock pinned at 1380 MHz (`nvidia-smi -lgc 1380`); unpinned it can sit at ~1042 MHz and read 25–35% slow. Hardware only — endpoints omitted.
 
 | Model | Hardware | Score | Wall | tok/s |
 |---|---|---|---|---|
-| Qwen3.6-35B-A3B (ninfer) | V100 32GB | 80/80 | 27 s | 127.8 |
-| Inkling 2 Mini (Lapilli) | V100 32GB | 79/80 | 46 s | 109.4 |
-| Qwen3.6-35B-A3B oQ4e MTP d2 | M1 Ultra 64GB | 80/80 | 31 s | 98.1 |
-| Qwen3.6-35B-A3B | RTX 3060 12GB | 80/80 | 37 s | 84.1 |
-| Ternary-Bonsai-2.5-27B | RTX 3060 12GB | 79/80 | 38 s | 75.0 |
-| Qwen3.8-27B (Lapilli) | V100 32GB | 80/80 | 42 s | 74.1 |
-| Qwen3.8-27B (ninfer) | V100 32GB | 80/80 | 38 s | 82.1 † |
-| Inkling 2 Mini (ninfer) | V100 32GB | 79/80 | 4.3 min | 14.9 |
+| Qwen3.6-35B-A3B (ninfer) | V100 32GB | 80/80 | 25 s | 114.6 |
+| Inkling 2 Mini (Lapilli) | V100 32GB | 78/80 | 44 s | 105.9 |
+| Qwen3.6-35B-A3B oQ4e MTP d2 | M1 Ultra 64GB | 80/80 | 34 s | 98.5 |
+| Qwen3.6-35B-A3B | RTX 3060 12GB | 79/80 | 36 s | 92.6 |
+| Ternary-Bonsai-2.5-27B | RTX 3060 12GB | 79/80 | 39 s | 74.3 |
+| Qwen3.8-27B (ninfer) | V100 32GB | 80/80 | 46 s | 71.4 |
+| Qwen3.8-27B (Lapilli) | V100 32GB | 80/80 | 49 s | 71.2 |
+| Inkling 2 Mini (ninfer) | V100 32GB | 79/80 | 2.0 min | 18.5 |
 
-**Variance warning:** the same V100 model measured 69–96 tok/s across runs on the same day; single-run tok/s is ±15%. Use medians of ≥3 runs before ranking close models. Inkling always reasons, so its rate is a reasoning floor, not a clean decode rate.
-
-† Re-measured at 1380 MHz SM clock. The card can sit at ~1042 MHz of 1380 with no throttle flag set, costing 25–35%; record `nvidia-smi --query-gpu=clocks.sm` with every run.
+**Variance warning:** even at a fixed 1380 MHz the same 27B measured 82.1 and 71.4 tok/s in different passes; acceptance moves with prompt shape (prose 31–43%, code 78–86%). Single-run tok/s is ±15% — use medians of ≥3 runs before ranking close models. Inkling always reasons, so its rate is a reasoning floor, not a clean decode rate.
 
 ## Known Issues
 
