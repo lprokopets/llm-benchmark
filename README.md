@@ -170,6 +170,23 @@ Core prompts (reasoning, strawberry, widgets, coding, haiku, bat_ball, truth_lia
 
 **Variance warning:** even at a fixed 1380 MHz the same 27B measured 82.1 and 71.4 tok/s in different passes; acceptance moves with prompt shape (prose 31–43%, code 78–86%). Single-run tok/s is ±15% — use medians of ≥3 runs before ranking close models. Inkling always reasons, so its rate is a reasoning floor, not a clean decode rate.
 
+### Full suite — 2026-11-29 (81 prompts, 810 points)
+
+All 81 prompts (21 core + 60 dataset), `thinking: false` except Inkling (always on), V100 power capped at 190 W to hold HBM ≤ 80 °C (better cooling pending). Whole pass took 6.3 h.
+
+| Model | Hardware | Think | Score | Wall | tok/s |
+|---|---|---|---|---|---|
+| Qwen3.6-35B-A3B oQ4e MTP d2 | M1 Ultra 64GB | off | **739/810** | 30.8 min | 106.2 |
+| Qwen3.6-35B-A3B | RTX 3060 12GB | off | 727/810 | 34.9 min | 102.1 |
+| Qwen3.8-27B (Lapilli) | V100 32GB | off | 710/810 | 37.0 min | 98.7 |
+| Inkling 2 Mini (Lapilli) | V100 32GB | always on | 707/810 | 33.3 min | 125.8 |
+| Qwen3.6-35B-A3B (ninfer) | V100 32GB | off | 706/810 | 25.3 min | 134.6 |
+| Qwen3.8-27B (ninfer) | V100 32GB | off | 705/810 | 38.7 min | 87.8 |
+| Ternary-Bonsai-2.5-27B | RTX 3060 12GB | off (disabled) | 687/810 | 51.7 min | 83.9 |
+| Inkling 2 Mini (ninfer) | V100 32GB | always on | 662/810 | 127.2 min | 8.9 |
+
+tok/s here is the run average including prefill and short prompts, so it isn't comparable with decode-only figures. Inkling-ninfer's 127 min on only 37 K output tokens is reasoning volume, not decode speed.
+
 ## Known Issues
 
 - **QAT models skip KV-quant**: mlx_vlm/mlx_lm detect QAT checkpoints as "quantization aware" and refuse to quantize their KV cache. Use the non-QAT (plain 4-bit) variant for KV-quant to apply (e.g., `gemma4-26b-kvquant` uses `gemma-4-26b-a4b-it-4bit`, not the QAT).
