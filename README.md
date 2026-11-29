@@ -140,6 +140,8 @@ Cloud models are accessed via OpenRouter (OpenAI-compatible API).
 
 Primary metrics: **quality** and **wall clock** (full 21-prompt bench). tok/s is secondary — misleading for diffusion (effective rate over multi-block denoising).
 
+**Newest pass:** the 8-model local comparison on the full 81-prompt suite (810 points) is the [Full suite — 2026-11-29](#full-suite--2026-11-29-81-prompts-810-points) table below. Earlier 21-prompt MLX results follow for reference.
+
 | Model | Score | Wall clock | tok/s | Type |
 |-------|-------|------------|-------|------|
 | nex-n2-mini-optiq (no KV) | **209**/210 | ~6.4 min | 52.5 | Local (MLX OptiQ 4-bit + n-gram) |
