@@ -190,6 +190,25 @@ All 81 prompts (21 core + 60 dataset), `thinking: false` except Inkling (always 
 
 tok/s here is the run average including prefill and short prompts, so it isn't comparable with decode-only figures. Inkling-ninfer's 127 min on only 37 K output tokens is reasoning volume, not decode speed.
 
+### Full suite — 2026-12-04 (81 prompts, 810 points) — Qwen4-35B-A3B family
+
+Mac Studio M1 Ultra 64 GB, oMLX 0.8.5, MTP d2, thinking off. n-gram/PLE table
+SSD-offloaded to an external drive (`qwen4_ple_ssd_offload`); Jundot 8117 lane
+down during runs. Weights: mlx-community/Qwen4-35B-A3B-oQ6e-mtp (6.86 bits/wt)
+and oQ4e-mtp (4.84 bits/wt). tok/s = run average incl. prefill.
+
+| Model | Hardware | Think | Score | Wall | tok/s | AIME | GPQA | MMLU-Pro |
+|---|---|---|---|---|---|---|---|---|
+| Qwen4-35B-A3B oQ6e MTP d2 | M1 Ultra 64GB | off | **710/810** | 24.1 min | 73.1 | 16/20 | 16/20 | 18/20 |
+| Qwen4-35B-A3B oQ4e MTP d2 | M1 Ultra 64GB | off | 660/810 | 23.3 min | 72.7 | 14/20 | 13/20 | 18/20 |
+
+All 16 coding tests 10/10 on both. Agentbench (exec-verified, 14 tasks):
+oQ6e **13/14 @ 12.23 s/chal** — best local agent run recorded; see
+`lprokopets/agentbench` results 2026-12-04. The +2 bits recovered the reasoning
+gap to Jundot (736/810 @ 40.8 min) at ~2x the throughput. PLE SSD offload is
+effectively free here: full-RAM mode measured 63.4 tok/s avg — no gain, and
+35.2 GB resident blocks co-residency, so offload stays the default.
+
 ## Known Issues
 
 - **QAT models skip KV-quant**: mlx_vlm/mlx_lm detect QAT checkpoints as "quantization aware" and refuse to quantize their KV cache. Use the non-QAT (plain 4-bit) variant for KV-quant to apply (e.g., `gemma4-26b-kvquant` uses `gemma-4-26b-a4b-it-4bit`, not the QAT).
