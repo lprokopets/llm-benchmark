@@ -12,6 +12,7 @@ python -m llmbench models  # Alternative via Python
 ```
 
 Local models are loaded **one at a time** by the test runner — no need to start servers manually for benchmarking.
+(Exception: models on the 90xx WSL2 ports are benchmarked against already-running servers — see note under Local Models.)
 
 ## Local Models
 
@@ -31,6 +32,11 @@ bash serve.sh test                 # Connectivity test
 bash serve.sh stop                 # Stop all
 ```
 
+> **WSL2 rig note (2026-11):** the live config on this box is the 90xx-port set in `config.yaml`
+> (qwen36-35b-ud-q3km-mtp on :9089 etc., llama.cpp turboquant builds). The `serve.sh` targets above
+> are the Mac Studio set and are **not** wired into `PORT_TO_SERVE_TARGET` (which still maps the old
+> 80xx ports) — models on 90xx ports are tested against already-running servers, no restart.
+
 ### Model Weights
 
 Local models store weights under `models/`:
@@ -49,7 +55,7 @@ Local models store weights under `models/`:
 
 ### Prerequisites
 
-- **llama.cpp**: `brew install llama.cpp` (Primary, Gemma4, Qwen3-tiny)
+- **llama.cpp**: `brew install llama.cpp` (90xx-port WSL2 models use the custom turboquant build at `~/llama-cpp-turboquant`)
 - **Python venv**: `.venv/` with `mlx-lm>=0.31`, `mlx-vlm>=0.4`, `huggingface_hub`
 - Cloud models need `.env` with API keys (copy from `.env.example`)
 
@@ -74,6 +80,22 @@ Local models store weights under `models/`:
 
 ## Latest Benchmark Results
 
+Suite is now **810 pts**: 21 quality prompts (210) + 60 dataset prompts (AIME / GPQA Diamond / MMLU-Pro, 20 each, 10 pts per item, exec off).
+
+### This rig (WSL2, 2× RTX 3060, llama.cpp turboquant + RustingStrata)
+
+| Model | Score | tok/s | Wall | Date |
+|-------|-------|-------|------|------|
+| qwen36-35b-ud-q3km-mtp (:9089, PRODUCTION) | **727/810** — AIME 19/20, GPQA 15/20, MMLU-Pro 18/20, quality 208/210 | 103.5 | 32.6m | 2026-11-07 |
+| qwen38-flash-next-iq2-xs-strata (:8080, RustingStrata 1.4.1, 2× 3060, official mtp-…-shared-Q8_0 head) | **722/810** — AIME 19/20, GPQA 18/20, MMLU-Pro 15/20 | 45.4 | 65.0m | 2026-11-27 |
+| inkling2-mini-iq4nl-strata (:8081, RustingStrata 1.4.1, 2× 3060 + DSpark drafter, thinking ON — template has no off switch) | **658/810** — AIME 19/20, GPQA 12/20, MMLU-Pro 17/20 | 25.0 | 381.3m | 2026-11-27 |
+| bonsai25-27b-ptq1-mtp-prism (:9127, PrismML llama.cpp b12232, GPU 1, 262K ctx, MTP n-max 3, q4_0 KV, thinking off) | **685/810** — AIME 18/20, GPQA 13/20, MMLU-Pro 17/20 | 75.2 | 61.4m | 2026-11-28 |
+| qwen36-35b-strata (:9123, RustingStrata 1.4.1, GPU 0 ONLY, 131K ctx, mtp 4 cal, thinking off) | **747/810** — AIME 19/20, GPQA 17/20, MMLU-Pro 18/20 | 102.8 | 31.8m | 2026-11-28 |
+| qwen36-35b-strata (:9123, RustingStrata 1.4.1, GPU 0, 131K ctx, thinking off — same unit/args as the 2026-11-28 747 row above, now in 2× 35B layout; agentbench same day: 8/10 @ 25.17 s/chal, thinking on, budget 768) | **745/810** — AIME 20/20, GPQA 17/20, MMLU-Pro 17/20, quality 205/210 | 98.1 | 33.4m | 2026-12-18 |
+| minicpmv47-35b-ad-q4k-iq4xs | 525/810 — AIME 3/20, GPQA 11/20, MMLU-Pro 18/20 | 74.6 | 52.7m | 2026-10-24 |
+
+### Historical (Mac Studio / cloud era, 210-pt suite — not directly comparable)
+
 | Model | Score | tok/s | Type |
 |-------|-------|-------|------|
 | kimi-k2.5-or | 200/210 | 10.2 | Cloud (OpenRouter) |
@@ -91,7 +113,8 @@ Local models store weights under `models/`:
 
 - **GLM thinking models**: Use all `max_tokens` on reasoning, producing 0 visible output on complex prompts. Known limitation.
 - **PARO models**: Disabled — Gemma 4 PARO outputs pad tokens (tokenizer incompatibility), Qwen PARO hangs on load.
-- **Verbose models**: Qwen3.6, REAP hit `max_tokens: 16384` on simple prompts like `haiku`, wasting ~240s.
+- **Verbose models**: Qwen3.6, REAP hit `max_tokens: 16384` on simple prompts like `haiku`, wasting ~240s. (Not observed on the 2026-11-07 qwen36-35b-ud-q3km-mtp run — haiku was 21 tok / 0.4s.)
+- **Inkling 2 Mini via Strata**: thinking cannot be disabled (template ignores `enable_thinking`, server `--think false` is a no-op) — hard MCQs run away to the full 16,384-token budget with empty `content` (score 0, ~13 min each at ~21 tok/s long-context decode). 2026-11-27 run: GPQA 12/20 with 8 zeros, mostly runaways; quality tests api_design/middleware/template_engine also runaway. Bench speed 55-65 tok/s drops to ~21 at 16K context. An aborted temp-0.7 + max-tokens-4096 rerun made it WORSE: legit coding answers need 8-11K tokens (lru_cache 10,624; refactor 9,593), so the 4K cap zeroed the whole coding block (78/210 quality pace vs 178/210 at 16K) — cap at ≥12K if capping runaways at all; temp 0.7 also flipped widgets 10→0 with no MCQ gain. 658/810 stands as the config-matched score.
 
 ## Adding Models
 
