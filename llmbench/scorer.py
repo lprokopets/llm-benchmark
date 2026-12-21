@@ -47,9 +47,12 @@ def score_strawberry(text: str) -> int:
 
 def score_widgets(text: str) -> int:
     t = text.lower()
+    if re.search(r"(?:not|never|isn'?t|wouldn'?t|won'?t)\s+(?:take\s+|be\s+)?\*{0,2}5\s*\*{0,2}\s*minutes?", t):
+        return 0
     answer_patterns = [
-        r'^\s*\*{0,2}5\s*(?:minutes?|min)\b',
-        r'(?:answer|result|take|would take|it would take)\s*\*{0,2}:?\s*\*{0,2}5\s*(?:minute|min\b)',
+        r'^\s*(?:#{1,6}\s*)?\*{0,2}5\s*\*{0,2}\s*(?:minutes?|min)\b',
+        r'(?:answer|result)(?:\s+is)?\s*\*{0,2}:?\s*\*{0,2}5\s*\*{0,2}\s*(?:minutes?|min\b)',
+        r'(?:take|would take|it would take)\s*\*{0,2}:?\s*\*{0,2}5\s*\*{0,2}\s*(?:minutes?|min\b)',
         r'5\s*minutes?\s*(?:to make|to produce|to complete|\.$|\*\*$)',
         r'(?:it\s+)?takes?\s*\*{0,2}:?\s*\*{0,2}5\s*\*{0,2}\s*(?:minute|min\b)',
         r'=\s*5\s*minutes?\b',

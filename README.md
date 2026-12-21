@@ -264,13 +264,12 @@ timed out on DNS). tok/s = run average incl. prefill.
 
 | Model | Hardware | Think | Score | Wall | tok/s | AIME | GPQA | MMLU-Pro |
 |---|---|---|---|---|---|---|---|---|
-| Qwen4-35B-A3B Compact (Strata) | GTX 1080 Ti 11GB | off | **608/810** | 46.1 min | 34.7 | 15/20 | 12/20 | 14/20 |
+| Qwen4-35B-A3B Compact (Strata) | GTX 1080 Ti 11GB | off | **618/810** | 46.1 min | 34.7 | 15/20 | 12/20 | 14/20 |
 
-Quality prompts: 198/210 (19 × 10, `coding_async_debug` 8, `widgets` 0).
-**`widgets` is a grader false negative:** the model answered correctly — "The
-answer is **5 minutes**." — but all five patterns in `score_widgets` miss
-markdown heading/bold phrasing (`## 5 Minutes`, `answer is **5 minutes**`).
-Correcting it by hand gives **208/210** quality and **618/810** total.
+Quality prompts: **208/210** (20 × 10, `coding_async_debug` 8). Rescored
+2026-12-21: `score_widgets` now accepts markdown heading/bold phrasings
+(`## 5 Minutes`, "The answer is **5 minutes**.") and rejects negated
+five-minute answers (original run scored `widgets` 0/10 due to the regex miss).
 
 Agentbench (exec-verified, 14 tasks): **14/14 @ 35.89 s/chal** (502 s,
 27 attempts); see `lprokopets/agentbench` 2026-12-20 pass.
