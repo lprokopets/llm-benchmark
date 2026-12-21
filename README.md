@@ -255,6 +255,26 @@ loses to OXIL Mistral think-off (716/810, 14/14) and oMLX Qwen4 oQ6e
 (710/810, 13/14 @ 12.23). Speed lane only. Scorecards
 `quality_20261221_033403` (off), `quality_20261221_040041` (on).
 
+### Full suite — 2026-12-20 (81 prompts, 810 points) — Qwen4-35B-A3B Compact on GTX 1080 Ti
+
+GTX 1080 Ti 11 GB (Pascal, sm_61), Strata Terminal 0.2.36, CUDA 12 engine,
+Qwen4-35B-A3B Compact, 32K context, thinking off, temp 0.3. Single run, stock
+clocks. `STRATA_SOURCE=huggingface` for download (auto-switch to ModelScope
+timed out on DNS). tok/s = run average incl. prefill.
+
+| Model | Hardware | Think | Score | Wall | tok/s | AIME | GPQA | MMLU-Pro |
+|---|---|---|---|---|---|---|---|---|
+| Qwen4-35B-A3B Compact (Strata) | GTX 1080 Ti 11GB | off | **608/810** | 46.1 min | 34.7 | 15/20 | 12/20 | 14/20 |
+
+Quality prompts: 198/210 (19 × 10, `coding_async_debug` 8, `widgets` 0).
+**`widgets` is a grader false negative:** the model answered correctly — "The
+answer is **5 minutes**." — but all five patterns in `score_widgets` miss
+markdown heading/bold phrasing (`## 5 Minutes`, `answer is **5 minutes**`).
+Correcting it by hand gives **208/210** quality and **618/810** total.
+
+Agentbench (exec-verified, 14 tasks): **14/14 @ 35.89 s/chal** (502 s,
+27 attempts); see `lprokopets/agentbench` 2026-12-20 pass.
+
 ## Known Issues
 
 - **QAT models skip KV-quant**: mlx_vlm/mlx_lm detect QAT checkpoints as "quantization aware" and refuse to quantize their KV cache. Use the non-QAT (plain 4-bit) variant for KV-quant to apply (e.g., `gemma4-26b-kvquant` uses `gemma-4-26b-a4b-it-4bit`, not the QAT).
