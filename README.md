@@ -232,6 +232,29 @@ the 95B-A7B 2.5-bit pack trades throughput for quality-per-GB. All 16
 coding tests 10/10 think-off except `widgets` (0) and haiku 2/10 — see
 scorecard `quality_20261220_222049`.
 
+### Full suite — 2026-12-21 (81 prompts, 810 points) — OXIL Swift-Qwen4-35B-A3B MLX-4bit
+
+Mac Studio M1 Ultra 64 GB, OXIL 0.2.1 serving
+`ukisai/Swift-Qwen4-35B-A3B-MLX-4bit` (31.56 GB, Direct Metal 4, MTP, TQ4
+KV, 1M ctx) plus `RadixArk/Qwen4-35B-A3B-Dflash2` on loopback. Weights on
+external SSD. Thinking toggled with `oxil config set reasoning off|high`
++ restart; both rows also sent per-request `enable_thinking`. tok/s = run
+average incl. prefill. Banners verified: `oxil-swift-qwen4` / `-think`.
+
+| Model | Hardware | Think | Score | Wall | tok/s | AIME | GPQA | MMLU-Pro |
+|---|---|---|---|---|---|---|---|---|
+| OXIL Swift-Qwen4-35B MLX-4bit | M1 Ultra 64GB | off | 608/810 | **13.0 min** | 99.0 | 12/20 | 13/20 | 15/20 |
+| OXIL Swift-Qwen4-35B MLX-4bit | M1 Ultra 64GB | on | **669/810** | 59.5 min | 108.0 | 15/20 | 15/20 | 17/20 |
+
+Opposite of the same-day Mistral 95B pass: **thinking-on wins quality**
+(+61 points, AIME +3) at 4.6× wall. Decode ~100–108 tok/s (~2× Mistral
+Q2.5-FITQ). Agentbench 9/14 @ 30.26 s/chal think-off, 10/14 @ 76.83
+think-on (extra solve = task_02) — see `lprokopets/agentbench`
+`RESULTS-2026-12-21-swift-qwen4.md`. Do not adopt as Studio default:
+loses to OXIL Mistral think-off (716/810, 14/14) and oMLX Qwen4 oQ6e
+(710/810, 13/14 @ 12.23). Speed lane only. Scorecards
+`quality_20261221_033403` (off), `quality_20261221_040041` (on).
+
 ## Known Issues
 
 - **QAT models skip KV-quant**: mlx_vlm/mlx_lm detect QAT checkpoints as "quantization aware" and refuse to quantize their KV cache. Use the non-QAT (plain 4-bit) variant for KV-quant to apply (e.g., `gemma4-26b-kvquant` uses `gemma-4-26b-a4b-it-4bit`, not the QAT).
