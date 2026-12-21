@@ -209,6 +209,29 @@ gap to Jundot (736/810 @ 40.8 min) at ~2x the throughput. PLE SSD offload is
 effectively free here: full-RAM mode measured 63.4 tok/s avg — no gain, and
 35.2 GB resident blocks co-residency, so offload stays the default.
 
+### Full suite — 2026-12-21 (81 prompts, 810 points) — OXIL Mistral 5 Nano 95B Q2.5-FITQ
+
+Mac Studio M1 Ultra 64 GB, OXIL 0.2.1 (Homebrew, Direct Metal 4, MTP d3,
+TQ4 KV, 1M ctx) serving `oxil-engine/NemoChonk-Nano-95B-A7B-OXIL-Q2.5-FITQ-MTP`
+(34.99 GB) on loopback. Weights on external SSD. Thinking mode is an OXIL
+server default (`oxil config set reasoning off|high` + restart); both rows
+below also sent per-request `enable_thinking`. tok/s = run average incl.
+prefill.
+
+| Model | Hardware | Think | Score | Wall | tok/s | AIME | GPQA | MMLU-Pro |
+|---|---|---|---|---|---|---|---|---|
+| OXIL Mistral 5 Nano 95B Q2.5-FITQ | M1 Ultra 64GB | off | **716/810** | 56.8 min | 50.9 | 20/20 | 16/20 | 17/20 |
+| OXIL Mistral 5 Nano 95B Q2.5-FITQ | M1 Ultra 64GB | on | 700/810 | 118.7 min | 51.5 | 19/20 | 15/20 | 18/20 |
+
+Thinking-off wins both boards at half the wall — same verdict as the
+agentbench pass (14/14 @ 14.36 s/chal think-off, a first 14/14; 11/14 @
+206.56 think-on — see `lprokopets/agentbench` results 2026-12-21). 716/810
+is the 2nd-best local battery score behind Jundot's 736 (oMLX), with the
+only perfect AIME (20/20) recorded locally. Decode ~51 tok/s both modes;
+the 95B-A7B 2.5-bit pack trades throughput for quality-per-GB. All 16
+coding tests 10/10 think-off except `widgets` (0) and haiku 2/10 — see
+scorecard `quality_20261220_222049`.
+
 ## Known Issues
 
 - **QAT models skip KV-quant**: mlx_vlm/mlx_lm detect QAT checkpoints as "quantization aware" and refuse to quantize their KV cache. Use the non-QAT (plain 4-bit) variant for KV-quant to apply (e.g., `gemma4-26b-kvquant` uses `gemma-4-26b-a4b-it-4bit`, not the QAT).
