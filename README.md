@@ -138,9 +138,9 @@ Cloud models are accessed via OpenRouter (OpenAI-compatible API).
 
 ## Latest Benchmark Results
 
-Primary metrics: **quality** and **wall clock** (full 21-prompt bench). tok/s is secondary — misleading for diffusion (effective rate over multi-block denoising).
+Primary metrics are **quality and total wall-clock time**. The 21-prompt quick bench and 81-prompt full battery (810 points) are reported separately; tok/s is secondary and can mislead for diffusion.
 
-**Newest pass:** the 8-model local comparison on the full 81-prompt suite (810 points) is the [Full suite — 2026-11-29](#full-suite--2026-11-29-81-prompts-810-points) table below. Earlier 21-prompt MLX results follow for reference.
+**Newest full-suite pass:** OXIL Mistral 5 Nano 95B Q2.5-FITQ on OXIL v0.2.10 (2026-12-24; thinking off/on; section below). The broad multi-model comparison remains the [2026-11-29 pass](#full-suite--2026-11-29-81-prompts-810-points). Earlier 21-prompt MLX results follow for reference.
 
 | Model | Score | Wall clock | tok/s | Type |
 |-------|-------|------------|-------|------|
@@ -231,6 +231,28 @@ only perfect AIME (20/20) recorded locally. Decode ~51 tok/s both modes;
 the 95B-A7B 2.5-bit pack trades throughput for quality-per-GB. All 16
 coding tests 10/10 think-off except `widgets` (0) and haiku 2/10 — see
 scorecard `quality_20261220_222049`.
+
+### Full suite — 2026-12-24 (81 prompts, 810 points) — OXIL Mistral 5 Nano 95B Q2.5-FITQ
+
+Mac Studio M1 Ultra 64 GB; OXIL v0.2.10 built from the latest tagged release
+(Direct Metal 4, MTP enabled, TQ4 KV, 1M context), serving
+`oxil-engine/NemoChonk-Nano-95B-A7B-OXIL-Q2.5-FITQ-MTP`. The two reasoning
+modes ran sequentially, one pass each. tok/s is the run average including
+prefill.
+
+| Model | Think | Score | Wall | tok/s | Output tokens | AIME | GPQA | MMLU-Pro |
+|---|---|---|---|---|---:|---|---|---|
+| OXIL Mistral 5 Nano 95B Q2.5-FITQ | off | 682/810 | 50.3 min | 55.5 | 164,833 | 18/20 | 15/20 | 17/20 |
+| OXIL Mistral 5 Nano 95B Q2.5-FITQ | on | **733/810** | 111.0 min | 55.6 | 362,268 | 20/20 | 17/20 | 18/20 |
+
+AgentBench companion (14 tasks): off 13/14 @ 12.36 s/challenge (160.7 s total;
+22 attempts); on 13/14 @ 79.82 s/challenge (1,037.7 s; 18 attempts). See the
+[2026-12-24 AgentBench report](https://github.com/lprokopets/agentbench/blob/main/results/RESULTS-2026-12-24.md).
+
+Thinking-on scored 51 points higher but took 60.7 additional minutes; thinking-off
+was much faster on AgentBench. One pass per mode only, so treat timing and score
+deltas as observational, not multi-trial estimates. Historical OXIL v0.2.1
+results remain in the 2026-12-21 section above.
 
 ### Full suite — 2026-12-21 (81 prompts, 810 points) — OXIL Swift-Qwen4-35B-A3B MLX-4bit
 
