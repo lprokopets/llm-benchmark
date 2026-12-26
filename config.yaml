@@ -24,6 +24,10 @@ providers:
     base_url: "http://100.92.163.109:{port}/v1"
     api_key: "not-needed"
 
+  local_omlx:
+    base_url: "http://100.76.50.111:{port}/v1"   # oMLX binds the tailnet IP; key via OMLX_API_KEY
+    api_key_env: "OMLX_API_KEY"
+
   openrouter:
     base_url: "https://openrouter.ai/api/v1"
     api_key_env: "OPENROUTER_API_KEY"
@@ -371,6 +375,14 @@ models:
     port: 8148
     model_id: "qwopus-35b-coder-mlx"
     description: "Qwopus3.6-35B-A3B-Coder MLX 4-bit (Jackrong coder finetune) via serve-qwopus.py / mlx_lm"
+    type: local
+
+  # ── Nemotron-Cascade (hybrid Mamba-2 + MoE, oQ2.7e) ──
+  - name: nemotron-cascade-30b-oq2.7e
+    provider: local_omlx
+    port: 8000
+    model_id: "Nemotron-Cascade-3-30B-A3B-oQ2.7e-TG-16G"
+    description: "Nemotron-Cascade-3-30B-A3B oQ2.7e (oMLX, M4 24GB)"
     type: local
 
   # ── Cloud (OpenRouter) ──

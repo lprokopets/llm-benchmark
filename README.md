@@ -153,6 +153,16 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### 21-prompt quick bench — 2026-12-26 Nemotron-Cascade-3-30B-A3B oQ2.7e (oMLX, M4 Mac mini 24 GB)
+
+Hybrid `nemotron_h` (Mamba-2 + MoE + attention), 128 experts / 6 active, 12.61 GB resident, 52 layers with only 6 attention layers. Served by oMLX 0.8.9 on the tailnet; thinking is **on by default** for this chat template.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| nemotron-cascade-30b-oq2.7e | 166/210 | 71.0 min | 8.6 | Local (oMLX, 2-bit oQ2.7e, thinking on) |
+
+The score is not a comprehension failure — fifteen of 21 prompts scored 9–10. Four prompts (**haiku, coding_parser, coding_template_engine, coding_merge_intervals**) burned the entire 16,384-token thinking budget and returned 0–1 visible tokens after ~500 s each, and `coding_async_debug` scored 5. Everything that terminated cleanly scored 9–10, including all of reasoning, strawberry, widgets, coding, bat_ball, truth_liar, sql_injection and seven of nine coding prompts. Same failure class as the GLM thinking models below: token-exhaustion, not capability.
+
 ### Core 8-prompt set — 2026-11-28 (warm-up + SM clock pinned at 1380 MHz)
 
 Core prompts (reasoning, strawberry, widgets, coding, haiku, bat_ball, truth_liar, sql_injection), `thinking: false`, quality /80. Each model received a 3 × 256-token warm-up, with the V100 SM clock pinned at 1380 MHz (`nvidia-smi -lgc 1380`); unpinned it can sit at ~1042 MHz and read 25–35% slow. Hardware only — endpoints omitted.
