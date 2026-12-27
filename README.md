@@ -317,6 +317,32 @@ loses to OXIL Mistral think-off (716/810, 14/14) and oMLX Qwen4 oQ6e
 (710/810, 13/14 @ 12.23). Speed lane only. Scorecards
 `quality_20261221_033403` (off), `quality_20261221_040041` (on).
 
+### Full suite — 2026-12-26 (81 prompts, 810 points) — Qwen4-35B-A3B Compact on P104-100
+
+NVIDIA P104-100 8 GB (GP104 mining card, Pascal, sm_61), **PCIe Gen1 x1**
+(0.2 GB/s measured by the engine; chipset x1 slot), 62 GB RAM, stock clocks,
+i7-9800X. Strata Terminal 0.2.36, CUDA 12 engine 0.1.94, Qwen4-35B-A3B Compact,
+32K context, **thinking off**, pictures off (`--vision off` frees ~1.2 GB VRAM
+for the expert cache: 3261 of 10240 experts resident in VRAM), temp 0.3.
+Single run. Per-prompt timeout 3600 s (no prompt errored); tok/s = run average
+incl. prefill.
+
+| Model | Hardware | Think | Score | Wall | tok/s | AIME | GPQA | MMLU-Pro |
+|---|---|---|---|---|---|---|---|---|
+| Qwen4-35B-A3B Compact (Strata) | P104-100 8GB | off | **647/810** | 94.4 min | 17.2 | 16/20 | 13/20 | 15/20 |
+
+Quality prompts: **207/210** (`reasoning` 9, `coding_async_debug` 8, the other
+19 × 10). `gpqa_121` ran to the 16,384-token cap (664 s) and scored 0. 118,373
+output tokens total (20.9 tok/s aggregate); zero request errors.
+
+vs the 2026-12-20 GTX 1080 Ti 11 GB pass (618/810 @ 46.1 min, 34.7 tok/s):
++29 points here, with 12 prompts flipping (7 up, 5 down) — run-to-run sampling
+variance at temp 0.3. Wall is 2.05× and tok/s 2.0× slower: the 8 GB card keeps
+fewer experts in VRAM and the card sits in a x1 slot at Gen1 (the 1080 Ti ran
+Gen3 x1), so more routed experts are read from RAM over PCIe. Agentbench on
+the same server: **11/14 @ 107.64 s/chal** (vs 14/14 @ 35.89 s/chal on the
+1080 Ti) — see `lprokopets/agentbench` 2026-12-26 pass.
+
 ### Full suite — 2026-12-20 (81 prompts, 810 points) — Qwen4-35B-A3B Compact on GTX 1080 Ti
 
 GTX 1080 Ti 11 GB (Pascal, sm_61), Strata Terminal 0.2.36, CUDA 12 engine,
