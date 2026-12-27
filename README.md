@@ -161,7 +161,14 @@ on the M4 Mac mini: 4.79 GB weights, **5.47 GB resident** + 303 MB Fermion-KV at
 
 | Model | Score | Wall clock | tok/s | Type |
 |-------|-------|------------|-------|------|
-| neutrino-2-fermion | 645/810 | 68.8 min | 10.1 | Local (Fermion runtime, 4.8 GB, spec head) |
+| neutrino-2-fermion | 645/810 | 68.8 min | 10.1* | Local (Fermion runtime, 4.8 GB, spec head) |
+
+\* The tok/s column divides **visible** completion tokens by wall clock, so on a
+reasoning model it understates decode badly — thinking tokens are excluded from
+the numerator but not from the wall clock. Measured directly on the same server,
+Neutrino-2 decodes at **48–53 tok/s thinking off** and **~39 tok/s thinking on**
+(structured JSON 48.4, prose 52.7). Read this column as tokens of *answer* per
+second, not model throughput.
 
 Dataset accuracy: **AIME 18/20 (90%)**, MMLU-Pro 16/20 (80%), **GPQA-Diamond 10/20 (50%)**.
 
