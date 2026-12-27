@@ -1,0 +1,17 @@
+# bench.local.yaml — per-PC model whitelist
+# Only models listed here will appear in bench commands.
+# This file is gitignored — each machine has its own.
+# Names must match config.yaml model entries exactly.
+#
+# Mac Mini (24 GB, Apple Silicon)
+
+models:
+  - gemma-4-26b-a4b-it-qat-mlx
+  - gemma4-26b-qat-mtp
+  - ternary-bonsai-8b
+  - lfm25-8b-a1b
+  - ling-3.0-tiny-mlx-4bit
+  - nemotron-cascade-30b-oq2.7e
+  - neutrino-2-fermion
+  - deepseek-v4pro-qwen35-9b-heretic
+  - qwen4-35b-a3b-splash

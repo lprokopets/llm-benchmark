@@ -153,6 +153,35 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-27 Qwen4-35B-A3B on Splash 1.9.2 (M4 Mac mini 24 GB)
+
+`unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` (35B-A3B MoE) on **Splash 1.9.2**,
+DFlash2 draft active, 1M context, vision on, thinking on (model default), no
+thinking-token budget. Server flags and model id in the 2026-12-27 agentbench
+note in the other repo; `splash serve --model-dir ~/models/qwen4-splash/UD-Q4_K_M`.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| qwen4-35b-a3b-splash | **697/810** | 187.3 min | 14.1* | Local (Splash, 36 GB GGUF, DFlash2) |
+
+Dataset accuracy: **AIME 20/20 (100%)**, GPQA-Diamond 14/20 (70%), MMLU-Pro 17/20 (85%).
+
+**Best full-suite score recorded on this box** — +52 over Neutrino-2 (645/810)
+and +50 over the upstream Strata Compact run (647/810 on a P104-100).
+
+Why the wall clock is long while the engine is not slow: the 14.1 figure is
+answer tokens over wall clock (see the `*` note below). Across the 81 prompts
+Splash produced **71,486 answer tokens + 297,497 thinking tokens** in 11,238 s,
+i.e. **32.8 tok/s of real decode** — but 3,673 thinking tokens per prompt on
+average, 2.2x Neutrino's 1,619, with 8 prompts pinned at the 16,384 output cap.
+Neutrino-2 at 40.4 tok/s of real decode and far less thinking finishes the same
+suite in 68.8 min. `splash serve --thinking-token-budget N` exists and would cut
+this materially; this run deliberately left it uncapped to match the default
+protocol.
+
+Misses: `coding_regex` 0, `coding_parser` 1, and three MMLU-Pro zeroes — all
+16,384-token thinking loops, not wrong answers.
+
 ### Full suite — 2026-12-27 DeepSeek-V4-Pro-Qwen3.5-9B heretic oQ4h-mtp (oMLX, M4 24 GB)
 
 `mlx-community/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-oQ4h-mtp` — Qwen3.5-9B

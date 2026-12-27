@@ -392,6 +392,13 @@ models:
     description: "DeepSeek-V4-Pro-Qwen3.5-9B UNCENSORED heretic oQ4h-mtp (oMLX, MLX 0.33, M4 24GB)"
     type: local
 
+  - name: qwen4-35b-a3b-splash
+    provider: local_omlx
+    port: 8000
+    model_id: "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"
+    description: "Qwen4-35B-A3B UD-Q4_K_M (Splash engine, M4 24GB, DFlash2 draft)"
+    type: local
+
   # ── Nemotron-Cascade (hybrid Mamba-2 + MoE, oQ2.7e) ──
   - name: nemotron-cascade-30b-oq2.7e
     provider: local_omlx
