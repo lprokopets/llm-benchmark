@@ -153,6 +153,28 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-26 Neutrino-2 (Fermion Research, 4.8 GB, fermion-research runtime)
+
+26.4B looped reasoning model compressed 10.87×, served by `fermion serve neutrino-2`
+on the M4 Mac mini: 4.79 GB weights, **5.47 GB resident** + 303 MB Fermion-KV at
+32K context, speculative head active. Default `effort medium` = 4,096 thinking tokens.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| neutrino-2-fermion | 645/810 | 68.8 min | 10.1 | Local (Fermion runtime, 4.8 GB, spec head) |
+
+Dataset accuracy: **AIME 18/20 (90%)**, MMLU-Pro 16/20 (80%), **GPQA-Diamond 10/20 (50%)**.
+
+On the 21-prompt quick subset it scores **205/210** — against 166/210 for
+Nemotron-Cascade-3-30B-A3B oQ2.7e run the same day. Every quick prompt scores 9–10
+except `reasoning` 9, `coding` 9 and `coding_async_debug` 7.
+
+GPQA is the weak spot and the failures share a signature: prompts that consumed
+**4,094–4,095 of the 4,096** thinking tokens answered wrong, i.e. the derivation
+was cut off at the medium-effort budget rather than the model not knowing. Worth
+a re-run at `--effort high` (12,288) before treating 50% as a capability number;
+the model card claims 78.8%.
+
 ### 21-prompt quick bench — 2026-12-26 Nemotron-Cascade-3-30B-A3B oQ2.7e (oMLX, M4 Mac mini 24 GB)
 
 Hybrid `nemotron_h` (Mamba-2 + MoE + attention), 128 experts / 6 active, 12.61 GB resident, 52 layers with only 6 attention layers. Served by oMLX 0.8.9 on the tailnet; thinking is **on by default** for this chat template.

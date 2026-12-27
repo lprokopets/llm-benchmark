@@ -377,6 +377,14 @@ models:
     description: "Qwopus3.6-35B-A3B-Coder MLX 4-bit (Jackrong coder finetune) via serve-qwopus.py / mlx_lm"
     type: local
 
+  # ── Neutrino-2 (Fermion Research, 26.4B looped, 4.8 GB) ──
+  - name: neutrino-2-fermion
+    provider: local_omlx
+    port: 8000
+    model_id: "neutrino-2"
+    description: "Neutrino-2 26.4B looped (fermion-research runtime, 32K, spec head)"
+    type: local
+
   # ── Nemotron-Cascade (hybrid Mamba-2 + MoE, oQ2.7e) ──
   - name: nemotron-cascade-30b-oq2.7e
     provider: local_omlx
