@@ -385,6 +385,13 @@ models:
     description: "Neutrino-2 26.4B looped (fermion-research runtime, 32K, spec head)"
     type: local
 
+  - name: deepseek-v4pro-qwen35-9b-heretic
+    provider: local_omlx
+    port: 8000
+    model_id: "DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-oQ4h-mtp"
+    description: "DeepSeek-V4-Pro-Qwen3.5-9B UNCENSORED heretic oQ4h-mtp (oMLX, MLX 0.33, M4 24GB)"
+    type: local
+
   # ── Nemotron-Cascade (hybrid Mamba-2 + MoE, oQ2.7e) ──
   - name: nemotron-cascade-30b-oq2.7e
     provider: local_omlx

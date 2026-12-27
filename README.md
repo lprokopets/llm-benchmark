@@ -153,6 +153,29 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-27 DeepSeek-V4-Pro-Qwen3.5-9B heretic oQ4h-mtp (oMLX, M4 24 GB)
+
+`mlx-community/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-oQ4h-mtp` — Qwen3.5-9B
+base, abliterated ("heretic") tune, oQ mixed precision at **5.405 bits/weight**,
+6.52 GB on disk including a vision tower (0.456B) and an MTP head (0.243B).
+oMLX on MLX 0.33.0, M4 Mac mini 24 GB, thinking on (model default), temp 0.3.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| deepseek-v4pro-qwen35-9b-heretic | **541/810** | 181.6 min | 5.2 | Local (oMLX, 6.1 GB, MTP) |
+
+Dataset accuracy: AIME **14/20 (70%)**, MMLU-Pro 16/20 (80%), **GPQA-Diamond 7/20 (35%)**.
+
+The 21-prompt quality subset is **207/210** — but the tail is ugly and it is all
+one failure mode: `truth_liar` 1, `coding_parser` 1, `coding_refactor` 2,
+`coding_template_engine` 0. Each of those ran into a **16,384-token thinking
+cap** (`gpqa_149`, `gpqa_145`, `truth_liar` all show `0 tok (+16384 thinking)`
+after 295–320 s), so the visible answer never arrived. It is not a wrong-answer
+model so much as a model that loses the plot and never stops.
+
+GPQA 35% is the worst of anything measured on this box — half of Neutrino-2's
+65% at a comparable thinking budget.
+
 ### Full suite — 2026-12-26 Neutrino-2 (Fermion Research, 4.8 GB, fermion-research runtime)
 
 26.4B looped reasoning model compressed 10.87×, served by `fermion serve neutrino-2`
