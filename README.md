@@ -169,11 +169,12 @@ On the 21-prompt quick subset it scores **205/210** — against 166/210 for
 Nemotron-Cascade-3-30B-A3B oQ2.7e run the same day. Every quick prompt scores 9–10
 except `reasoning` 9, `coding` 9 and `coding_async_debug` 7.
 
-GPQA is the weak spot and the failures share a signature: prompts that consumed
-**4,094–4,095 of the 4,096** thinking tokens answered wrong, i.e. the derivation
-was cut off at the medium-effort budget rather than the model not knowing. Worth
-a re-run at `--effort high` (12,288) before treating 50% as a capability number;
-the model card claims 78.8%.
+GPQA is the weak spot. Re-run at `--effort high` (12,288 thinking) it improves to
+**12/20 (60%)** — so 2 of the 10 medium-effort failures were budget truncation,
+and 8 were genuine wrong answers (their thinking ran 440–10,407 tokens, only one
+hitting the 12,288 cap). The card claims 78.8% on the full 396-item set; at 20
+sampled items our 60% is 2 items from 70%, so treat the gap as real but
+imprecisely measured until the full set is run.
 
 ### 21-prompt quick bench — 2026-12-26 Nemotron-Cascade-3-30B-A3B oQ2.7e (oMLX, M4 Mac mini 24 GB)
 
