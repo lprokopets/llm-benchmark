@@ -153,6 +153,28 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-27 Qwen4-35B-A3B on dotori (M4 Mac mini 24 GB)
+
+`sciencemj/Qwen4-35B-A3B-4bit-dotori-16GB-Mac` (32.7 GB pack, experts on SSD,
+~7 GB resident) on **dotori** (`uvx dotori serve`, MLX), 32K ctx, turbo mode on.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| qwen4-35b-a3b-dotori | **584/810** | 252.4 min | 10.1* | Local (dotori, 32.7 GB pack, ~7 GB resident) |
+
+Dataset accuracy: AIME 13/20 (65%), GPQA-Diamond 12/20 (60%), MMLU-Pro 17/20 (85%).
+
+Weakest of the three Qwen4 engines on quality and the slowest overall (4.2 h):
+**584/810** against Sushi's 717 and Splash's 697. AIME and GPQA are the drag —
+7 AIME and 8 GPQA zeros, consistent with truncation at the output cap rather
+than wrong answers, plus four coding zeros (`coding_concurrent`,
+`coding_middleware`, `coding_regex`, `coding_template_engine`).
+
+Harness note: dotori serves no `/health` endpoint, which exposed a bug in
+`check_health()` — it returned False on a non-200 `/health` without falling back
+to `/v1/models`, so the model was skipped as "server not responding". Fixed to
+fall through unless `/health` is 200.
+
 ### Full suite — 2026-12-27 Qwen4-35B-A3B on Sushi 1.11.2 (M4 Mac mini 24 GB)
 
 `beamster/Qwen4-35B-A3B-Sushi-STQ-3bpw` (STQ 3 bits/weight) on **Sushi 1.11.2**,

@@ -16,3 +16,4 @@ models:
   - deepseek-v4pro-qwen35-9b-heretic
   - qwen4-35b-a3b-splash
   - qwen4-35b-a3b-sushi
+  - qwen4-35b-a3b-dotori

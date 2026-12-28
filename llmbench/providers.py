@@ -178,7 +178,8 @@ def check_health(provider: ProviderConfig, model: ModelConfig) -> bool:
     try:
         with httpx.Client(timeout=5) as client:
             resp = client.get(f"{root}/health", headers=headers)
-            return resp.status_code == 200
+            if resp.status_code == 200:
+                return True
     except Exception:
         pass
     try:
