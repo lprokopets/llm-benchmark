@@ -153,6 +153,22 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-28 Qwen4-35B-A3B on botdevhq MLX-24GB pack (M4 Mac mini 24 GB)
+
+`botdevhq/Qwen4-35B-A3B-MLX-24GB` (25.9 GiB, 13.9 GiB loaded, 12.0 GiB PLE table
+disk-mapped) served by **mlx-serve v26.12.4-botdev.12** via `botdev-local` 0.2.7,
+32K ctx, MTP on, `--no-ple-gpu`, max-concurrent 1.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| qwen4-35b-a3b-botdevhq | **725/810** | 146.1 min | 16.1* | Local (mlx-serve, 25.9 GiB pack, 13.9 GiB resident) |
+
+Dataset accuracy: AIME 20/20 (100%), GPQA-Diamond 15/20 (75%), MMLU-Pro 18/20 (90%).
+
+Best Qwen4-35B-A3B score so far — 725/810, eight points clear of Sushi
+(717/810) — at 13.9 GiB resident instead of 17.8. Cold probe: 33.3 tok/s on a
+250-token code completion (Sushi 54.0, Splash 26.1, dotori 18.0).
+
 ### Full suite — 2026-12-27 Qwen4-35B-A3B on dotori (M4 Mac mini 24 GB)
 
 `sciencemj/Qwen4-35B-A3B-4bit-dotori-16GB-Mac` (32.7 GB pack, experts on SSD,

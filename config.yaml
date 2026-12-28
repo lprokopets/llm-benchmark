@@ -392,6 +392,13 @@ models:
     description: "DeepSeek-V4-Pro-Qwen3.5-9B UNCENSORED heretic oQ4h-mtp (oMLX, MLX 0.33, M4 24GB)"
     type: local
 
+  - name: qwen4-35b-a3b-botdevhq
+    provider: local_omlx
+    port: 8000
+    model_id: "Qwen4-35B-A3B-MLX-24GB"
+    description: "Qwen4-35B-A3B MLX 24GB pack (botdevhq, mlx-serve v26.12.4-botdev.12, MTP, PLE on SSD)"
+    type: local
+
   - name: qwen4-35b-a3b-dotori
     provider: local_omlx
     port: 8000

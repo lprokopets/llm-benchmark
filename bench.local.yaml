@@ -17,3 +17,4 @@ models:
   - qwen4-35b-a3b-splash
   - qwen4-35b-a3b-sushi
   - qwen4-35b-a3b-dotori
+  - qwen4-35b-a3b-botdevhq
