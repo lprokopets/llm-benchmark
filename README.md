@@ -153,6 +153,24 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-28 Gemma 4 26B-A4B IT QAT Q4_0 GGUF, text-only, thinking off (M4 Mac mini 24 GB)
+
+`google/gemma-4-26B-A4B-it-qat-q4_0-gguf` — 14.44 GB model only (**no mmproj**),
+served by **llama.cpp 1.2.0 build 13368** (`llama-server -ngl 999 -fa on -c 32768
+--cache-type-k q8_0 --cache-type-v q8_0 --jinja -rea off`), 14.3 GB RSS, 32K ctx.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| gemma-4-26b-qat-q4_0-llamacpp | **628/810** | 79.7 min | 32.7* | Local (llama.cpp, Q4_0 text-only, 14.3 GB resident) |
+
+Dataset accuracy: AIME 16/20 (80%), GPQA-Diamond 10/20 (50%), MMLU-Pro 16/20 (80%).
+
+Fastest wall clock of any local model here (79.7 min) and 32.7 tok/s — but the
+lowest score of the Qwen4 engines except dotori. GPQA 50% is the weak spot.
+Thinking was **off** (`-rea off`); with thinking on it thinks in
+`reasoning_content` at ~1k tokens per trivial prompt and the suite did not
+finish inside 4 h (50/81 prompts, all 10/10 at the time).
+
 ### Full suite — 2026-12-28 Qwen4-35B-A3B on botdevhq MLX-24GB pack (M4 Mac mini 24 GB)
 
 `botdevhq/Qwen4-35B-A3B-MLX-24GB` (25.9 GiB, 13.9 GiB loaded, 12.0 GiB PLE table

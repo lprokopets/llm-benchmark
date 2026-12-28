@@ -392,6 +392,13 @@ models:
     description: "DeepSeek-V4-Pro-Qwen3.5-9B UNCENSORED heretic oQ4h-mtp (oMLX, MLX 0.33, M4 24GB)"
     type: local
 
+  - name: gemma-4-26b-qat-q4_0-llamacpp
+    provider: local_omlx
+    port: 8000
+    model_id: "gemma-4-26b-qat"
+    description: "Gemma 4 26B-A4B IT QAT Q4_0 text-only GGUF via llama.cpp 1.2.0 (no mmproj, q8_0 KV, 32K)"
+    type: local
+
   - name: qwen4-35b-a3b-botdevhq
     provider: local_omlx
     port: 8000
