@@ -153,6 +153,28 @@ Primary metrics are **quality and total wall-clock time**. The 21-prompt quick b
 | gemma4-31b-eagle3 | 204/210 | ~20 min | 15.4 | Local (MLX QAT 4-bit + EAGLE3) |
 | qwen36-27b-dflash | 202/210 | ~16 min | 19.6 | Local (MLX 4-bit + DFlash) |
 
+### Full suite — 2026-12-27 Qwen4-35B-A3B on Sushi 1.11.2 (M4 Mac mini 24 GB)
+
+`beamster/Qwen4-35B-A3B-Sushi-STQ-3bpw` (STQ 3 bits/weight) on **Sushi 1.11.2**,
+Zig/native-Metal engine, MTP on, 8-bit KV, 32K ctx, thinking on.
+Serve flags in the 2026-12-27 agentbench note in the other repo.
+
+| Model | Score | Wall clock | tok/s | Type |
+|-------|-------|------------|-------|------|
+| qwen4-35b-a3b-sushi | **717/810** | 121.9 min | 21.1* | Local (Sushi, 53 GB pack, 17.8 GB resident, MTP) |
+
+Dataset accuracy: **AIME 20/20 (100%)**, **GPQA-Diamond 16/20 (80%)**, MMLU-Pro 17/20 (85%).
+
+**Highest full-suite score recorded on this box** and 65 min faster than Splash
+on the same model family (697/810 @ 187.3 min). GPQA 16/20 is the best GPQA
+result here, ahead of Neutrino-2's 13/20 at a 30,000-token budget.
+
+Only quality softness: `reasoning` 8, `coding_async_debug` 0, `coding_regex` 0,
+`coding_producer_consumer` 9, and three MMLU-Pro misses.
+
+Probe speeds on the same server: 54 tok/s on a 250-token code completion,
+39.6 tok/s short arithmetic, `37*24−89` = 799.
+
 ### Full suite — 2026-12-27 Qwen4-35B-A3B on Splash 1.9.2 (M4 Mac mini 24 GB)
 
 `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` (35B-A3B MoE) on **Splash 1.9.2**,

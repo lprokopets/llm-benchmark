@@ -392,6 +392,13 @@ models:
     description: "DeepSeek-V4-Pro-Qwen3.5-9B UNCENSORED heretic oQ4h-mtp (oMLX, MLX 0.33, M4 24GB)"
     type: local
 
+  - name: qwen4-35b-a3b-sushi
+    provider: local_omlx
+    port: 8000
+    model_id: "beamster/Qwen4-35B-A3B-Sushi-STQ-3bpw"
+    description: "Qwen4-35B-A3B Sushi STQ-3bpw (Sushi 1.11.2, M4 24GB, MTP)"
+    type: local
+
   - name: qwen4-35b-a3b-splash
     provider: local_omlx
     port: 8000
